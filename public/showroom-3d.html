@@ -83,7 +83,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .brand{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--panel);z-index:2}
 .brand-id{display:flex;gap:11px;align-items:center;min-width:0}
 .brand-logo{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:#062B4C}
-#brandMark{left:14px;bottom:14px;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 5px;pointer-events:none}
+#brandMark{right:14px;bottom:14px;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 5px;pointer-events:none}
 #brandMark img{width:28px;height:28px;border-radius:7px;object-fit:cover;background:#062B4C}
 #brandMark span{font:800 12.5px/1.1 var(--display);color:var(--ink)}
 #brandMark small{display:block;font:500 9.5px/1.2 var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
@@ -136,6 +136,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.block{width:100%}
 .btn:disabled{opacity:.5;cursor:not-allowed}
+.btn[data-action="tour"][aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .foot{padding:14px 20px 22px;color:var(--muted);font-size:11px;display:grid;gap:6px}
 .foot p{margin:0}
@@ -207,7 +208,7 @@ body.client #info .collapsible{display:none}
       <button type="button" data-view="corte">Corte 3D</button>
     </nav>
     <div id="brandMark" class="hud" aria-hidden="true"><img data-logo alt=""><span>Modal Esquadrias<small>Alumínio sob medida</small></span></div>
-    <div id="hint">Arraste para girar · role ou pince para aproximar</div>
+    <div id="hint">Arraste a folha para abrir · o fundo para girar a cena</div>
 
     <div id="clientBar" class="hud" role="toolbar" aria-label="Controles do Modo Cliente">
       <img class="cb-logo" data-logo alt="Modal Esquadrias">
@@ -217,6 +218,7 @@ body.client #info .collapsible{display:none}
       <div class="cgroup"><span>Vidro</span><div class="cgroup" id="cGlass"></div></div>
       <div class="sep"></div>
       <button class="btn primary" type="button" data-action="toggle-open">Abrir</button>
+      <button class="btn" type="button" data-action="tour" data-short="1" aria-pressed="false">Tour</button>
       <button class="btn" type="button" data-action="capture" title="Capturar proposta">Capturar</button>
       <button class="btn" type="button" data-action="client">Sair</button>
     </div>
@@ -305,6 +307,13 @@ body.client #info .collapsible{display:none}
         <input id="inOpen" type="range" min="0" max="100" step="1" value="0" aria-label="Abertura em porcentagem">
         <button class="btn primary" type="button" data-action="toggle-open">Abrir</button>
       </div>
+      <div class="seg" role="group" aria-label="Velocidade da animação">
+        <button type="button" data-speed="0.5">Lenta</button>
+        <button type="button" data-speed="1">Normal</button>
+        <button type="button" data-speed="1.6">Rápida</button>
+      </div>
+      <label class="switch" for="inSound">Sons de abertura <input id="inSound" type="checkbox" checked></label>
+      <p class="note">Dica: arraste a própria folha na tela para abrir e fechar no ritmo da conversa.</p>
     </div>
 
     <div class="grp">
@@ -327,6 +336,8 @@ body.client #info .collapsible{display:none}
         <button class="btn" type="button" data-action="client">Modo Cliente</button>
         <button class="btn primary" type="button" data-action="capture">Capturar proposta</button>
       </div>
+      <button class="btn block" type="button" data-action="tour" aria-pressed="false">Tour automático</button>
+      <p class="note">O tour abre, fecha e mostra todas as vistas em sequência. Toque na cena para parar.</p>
       <p class="note">A captura gera uma imagem com o selo da Modal e as especificações, pronta para enviar ao cliente pelo WhatsApp.</p>
       <a class="btn wa block" id="waLink" href="https://wa.me/5511937053816" target="_blank" rel="noopener noreferrer">Pedir orçamento desta configuração no WhatsApp</a>
       <p class="note">Atendimento Modal Esquadrias: <strong>(11) 93705-3816</strong></p>
@@ -454,7 +465,7 @@ const GLASSES = {
   laminado:{name:'Laminado Acústico',spec:'Laminado 4+4 mm, PVB acústico',css:'linear-gradient(135deg,#eef6f3 0 45%,#f5efdc 45% 55%,#d2e6e2 55%)',laminated:true}
 };
 
-const S = {line:'suprema',type:'correr2',sub:'1fixa',mods:1,W:2.0,H:1.4,finish:'preto',glass:'incolor',open:0,cotas:true,giroLeaves:2,osci:'oscilar',bandeira:false,grid:'none',hw:'inox',light:'dia',quality:(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||window.innerWidth<860?'alta':'ultra'};
+const S = {line:'suprema',type:'correr2',sub:'1fixa',mods:1,W:2.0,H:1.4,finish:'preto',glass:'incolor',open:0,cotas:true,speed:1,giroLeaves:2,osci:'oscilar',bandeira:false,grid:'none',hw:'inox',light:'dia',quality:(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||window.innerWidth<860?'alta':'ultra'};
 let openCur = 0;
 
 /* ================= Utilidades ================= */
@@ -783,7 +794,7 @@ function slideHandle(side){ // fecho tipo concha com alavanca
   const g=new THREE.Group();
   const base=capsule(.0105,.115,MAT.alu);base.scale.z=.55;g.add(base);
   const cup=capsule(.006,.06,MAT.rubber);cup.scale.z=.4;cup.position.z=.004*side;g.add(cup);
-  const lever=capsule(.0045,.035,MAT.inox);lever.position.set(0,.045,.011*side);lever.rotation.z=.25;g.add(lever);
+  const lever=capsule(.0045,.035,MAT.inox);lever.position.set(0,.045,.011*side);lever.rotation.z=.25;g.add(lever);g.userData.lever=lever;
   return g;
 }
 function leverHandle(dir){ // maçaneta de alavanca; dir = lado para onde a alavanca aponta
@@ -813,13 +824,15 @@ function buildSliding(P,W,H,y0,k,leavesFn){
   const sh=Hi-P.rail+.006, sy=(P.rail+.006)/2, hy=(isDoor()?(1.05-(y0+H/2)):0)-sy;
   const items=leavesFn(Wi,P.sw).map(L=>{
     const s=L.louver?louverSash(L.w,sh,P):sash(L.w,sh,P);s.position.set(L.x,sy,zs[L.track]);
-    if(L.handle){const hs=L.track===k-1?1:-1,hd=slideHandle(hs);
+    let lever=null;
+    if(L.handle){const hs=L.track===k-1?1:-1,hd=slideHandle(hs);lever=hd.userData.lever;
       hd.position.set(L.handle==='L'?-L.w/2+P.sw/2:L.w/2-P.sw/2,clamp(hy,-sh/2+.2,sh/2-.2),hs*(P.sd/2+.008));s.add(hd);}
     if(L.brush) s.add(box(.005,sh-.03,.004,MAT.brush,L.brush==='L'?-L.w/2+.003:L.w/2-.003,0,-(P.sd/2+.002),false));
-    root.add(s);return {s,L};
+    root.add(s);return {s,L,lever};
   });
   return {group:root,fd,
-    update:t=>{for(const {s,L} of items){const p=L.ph?clamp((t-L.ph[0])/(L.ph[1]-L.ph[0])):t;s.position.x=L.x+ease(p)*(L.dx||0);}},
+    update:t=>{const lt=clamp(t/.07), mt=clamp((t-.05)/.95);           // 1º destrava o fecho, depois a folha corre
+      for(const {s,L,lever} of items){if(lever)lever.rotation.z=.25-1.15*lt;const p=L.ph?clamp((mt-L.ph[0])/(L.ph[1]-L.ph[0])):mt;s.position.x=L.x+ease(p)*(L.dx||0);}},
     detail:{t:new THREE.Vector3(-W/2+P.fw+.08,y0+P.fw+.04,0),p:new THREE.Vector3(-W/2+.62,y0+.42,.82)}};
 }
 function slideSpec(type,mode){
@@ -856,18 +869,20 @@ function buildPersiana(P,W,H,y0){
   for(let i=0;i<=8;i++){const a=sh*i/8;sp.push([.0032+.0024*Math.sin(Math.PI*i/8),a]);}
   for(let i=8;i>=0;i--){const a=sh*i/8;sp.push([-.0032+.0012*Math.sin(Math.PI*i/8),a]);}
   const slatGeo=profBar(Ws,sh,sp,false,false,MAT.alu).geometry;
-  const maxN=Math.ceil(3.3/pitch)+2;
+  const maxN=Math.ceil(3.3/sh)+3;
   const slats=new THREE.InstancedMesh(slatGeo,MAT.alu,maxN);slats.castShadow=slats.receiveShadow=true;slats.frustumCulled=false;g.add(slats);
   const barH=.035, bottom=box(Ws,barH,.022,MAT.alu,0,0,zc);g.add(bottom);
   const boxBottom=y0+H2, mtx=new THREE.Matrix4();
-  const curtain=p=>{
+  const curtain=(spread,p)=>{
+    const pn=sh+.0006+spread*.0065;
     const by=y0+(H2-barH-.004)*p;bottom.position.y=by+barH/2;
     let i=0;const base=by+barH;
-    while(i<maxN){const yc=base+i*pitch+pitch/2;if(yc-pitch/2>boxBottom)break;mtx.makeTranslation(0,yc,zc);slats.setMatrixAt(i,mtx);i++;}
+    while(i<maxN){const yc=base+i*pn+pn/2;if(yc-pn/2>boxBottom)break;mtx.makeTranslation(0,yc,zc);slats.setMatrixAt(i,mtx);i++;}
     slats.count=i;slats.instanceMatrix.needsUpdate=true;slats.visible=i>0;
   };
   return {group:g,fd,
-    update:t=>{curtain(ease(clamp(t/.6)));win.update(clamp((t-.45)/.55));},
+    update:t=>{const ts=clamp(t/.6),r=clamp((ts-.15)/.85);
+      curtain(clamp(ts/.15),r<.04?r*r/.08:r>.96?1-(1-r)*(1-r)/.08:r);win.update(clamp((t-.45)/.55));},
     detail:{t:new THREE.Vector3(W/2-.06,y0+H2-.02,zc),p:new THREE.Vector3(W/2+.85,y0+H2+.3,1.35)}};
 }
 
@@ -878,13 +893,13 @@ function buildMaxim(P,W,H,y0,mods){
   if(mods===2){const mu=profBar(Hi,P.fw,frameProfile(P.fw,fd,P),0,0,MAT.alu);mu.rotation.z=Math.PI/2;root.add(mu);}
   const mw=(Wi-(mods-1)*P.fw)/mods, sw=mw-.006, sh=Hi-.006, top=Hi/2-.003;
   const zS=fd/2-P.sd/2-.004, zArm=zS-P.sd/2-.004;
-  const a=.3*sh, L=.35*sh, units=[];
+  const a=.3*sh, L=.35*sh, units=[], hds=[];
   const armGeo=track(new THREE.BoxGeometry(.012,1,.005));
   for(let k=0;k<mods;k++){
     const cx=-Wi/2+mw/2+k*(mw+P.fw);
     const pivot=new THREE.Group();pivot.position.set(cx,top,zS);
     const s=sash(sw,sh,P);s.position.y=-sh/2;pivot.add(s);
-    const hd=capsule(.008,.09,MAT.inox);hd.rotation.z=Math.PI/2;hd.position.set(0,-sh+P.sw/2,-P.sd/2-.012);pivot.add(hd);
+    const hd=capsule(.008,.09,MAT.inox);hd.rotation.z=Math.PI/2;hd.position.set(0,-sh+P.sw/2,-P.sd/2-.012);pivot.add(hd);hds.push(hd);
     root.add(pivot);
     const arms=[-1,1].map(side=>{const m=new THREE.Mesh(armGeo,MAT.inox);m.castShadow=true;root.add(m);
       return {m,side,F:new THREE.Vector3(cx+side*(sw/2-.012),top-(a+L),zArm),M:new THREE.Vector3(side*(sw/2-.012),-a,zArm-zS)};});
@@ -892,7 +907,7 @@ function buildMaxim(P,W,H,y0,mods){
   }
   const up=new THREE.Vector3(0,1,0),tmp=new THREE.Vector3(),dir=new THREE.Vector3();
   return {group:root,fd,
-    update:t=>{const th=ease(t)*THREE.MathUtils.degToRad(50);
+    update:t=>{const th=ease(clamp((t-.08)/.92))*THREE.MathUtils.degToRad(50);for(const h of hds)h.rotation.z=Math.PI/2*(1-clamp(t/.1));
       const sl=(a+L)-a*Math.cos(th)-Math.sqrt(Math.max(0,L*L-Math.pow(a*Math.sin(th),2)));
       for(const u of units){u.pivot.position.y=top-sl;u.pivot.rotation.x=-th;u.pivot.updateMatrix();
         for(const r of u.arms){tmp.copy(r.M).applyMatrix4(u.pivot.matrix);dir.subVectors(tmp,r.F);const len=Math.max(.001,dir.length());
@@ -969,19 +984,21 @@ function buildGiro(P,W,H,y0,nl){
   root.add(rectFrame(W,H,P.fw,frameProfile(P.fw,fd,P),P.mF,MAT.alu,floor));
   const lw=(Wi-.006)/nl-(nl>1?.002:0), lh=Hi-(floor?.012:.008), ly=floor?(-H/2+.008+lh/2):yc;
   const sw=P.sw*1.3, sd=P.sd*1.35, hy=isDoor()?clamp(1.05-(y0+H/2)-ly,-lh/2+.3,lh/2-.3):0;
-  const gs=[];
+  const gs=[], levers=[];
   for(let k=0;k<nl;k++){
     const dir=k===0?1:-1;                                                      // 1 = dobradiças à esquerda
     const hg=new THREE.Group();hg.position.set(dir>0?-Wi/2+.003:Wi/2-.003,ly,0);
     const s=sash(lw,lh,P,{sw,sd});s.position.x=dir*lw/2;hg.add(s);
     for(const yy of [-lh/2+.18,0,lh/2-.18]) hg.add(hinge(0,yy,-(sd/2+.004)));
-    if(k===nl-1) for(const f of [1,-1]){const lv=leverHandle(-dir);lv.position.set(dir*(lw-sw/2),hy,f*sd/2);if(f<0)lv.scale.z=-1;hg.add(lv);}
+    if(k===nl-1) for(const f of [1,-1]){const lv=leverHandle(-dir);lv.position.set(dir*(lw-sw/2),hy,f*sd/2);if(f<0)lv.scale.z=-1;hg.add(lv);levers.push({lv,dir});}
     root.add(hg);gs.push({hg,dir});
   }
-  const hyW=y0+(isDoor()?1.05:H/2);
+  const hyW=y0+H/2+ly+hy, hxW=nl===2?Wi/2-.003-(lw-sw/2):-Wi/2+.003+lw-sw/2;   // posição real da maçaneta
   return {group:root,fd,
-    update:t=>{const th=ease(t)*THREE.MathUtils.degToRad(nl>1?84:88);for(const {hg,dir} of gs)hg.rotation.y=dir*th;},
-    detail:{t:V(W/2-P.fw-sw/2,hyW,.02),p:V(W/2+.35,hyW+.25,.75)}};
+    update:t=>{const press=t<.06?t/.06:t<.14?1:t<.26?1-(t-.14)/.12:0;
+      for(const {lv,dir} of levers)lv.rotation.z=dir*.6*press;
+      const th=ease(clamp((t-.07)/.93))*THREE.MathUtils.degToRad(nl>1?84:88);for(const {hg,dir} of gs)hg.rotation.y=dir*th;},
+    detail:{t:V(hxW,hyW,sd/2+.03),p:V(hxW+.38,hyW+.2,.72)}};
 }
 
 function buildOsci(P,W,H,y0,mode){
@@ -998,9 +1015,9 @@ function buildOsci(P,W,H,y0,mode){
   root.add(hg);
   const tilt=THREE.MathUtils.degToRad(12), turn=THREE.MathUtils.degToRad(88);
   return {group:root,fd,
-    update:t=>{const e=ease(t);
-      if(mode==='oscilar'){tg.rotation.x=-e*tilt;hg.rotation.y=0;arm.rotation.z=Math.PI/2-Math.min(1,t*4)*Math.PI;}
-      else {tg.rotation.x=0;hg.rotation.y=e*turn;arm.rotation.z=Math.PI/2-Math.min(1,t*4)*Math.PI/2;}},
+    update:t=>{const e=ease(clamp((t-.18)/.82)),m=ease(clamp(t/.16));
+      if(mode==='oscilar'){tg.rotation.x=-e*tilt;hg.rotation.y=0;arm.rotation.z=Math.PI/2-m*Math.PI;}
+      else {tg.rotation.x=0;hg.rotation.y=e*turn;arm.rotation.z=Math.PI/2-m*Math.PI/2;}},
     detail:{t:V(W/2-P.fw-.05,y0+H/2,-.04),p:V(W/2-.35,y0+H/2+.25,-1.05)}};       // vista interna, lado da maçaneta
 }
 
@@ -1404,6 +1421,7 @@ function syncUI(){
   document.querySelectorAll('[data-glass]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.glass===S.glass));
   document.querySelectorAll('[data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===S.sub));
   document.querySelectorAll('[data-mods]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mods===S.mods));
+  document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===S.speed));
   document.querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===S.quality));
   document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.light===S.light));
   $('#subCorrer').hidden=S.type!=='correr2'; $('#subMaxim').hidden=S.type!=='maxim';
@@ -1461,15 +1479,18 @@ document.addEventListener('click',e=>{
   else if(b.dataset.glass){S.glass=b.dataset.glass;markDirty();}
   else if(b.dataset.q){autoQ=false;applyQuality(b.dataset.q);syncUI();}
   else if(b.dataset.light){setLight(b.dataset.light);syncUI();}
-  else if(b.dataset.view){setView(b.dataset.view);}
-  else if(b.dataset.action==='toggle-open'){S.open=S.open>.5?0:1;syncOpen();}
+  else if(b.dataset.speed){S.speed=+b.dataset.speed;syncUI();}
+  else if(b.dataset.action==='tour'){tour?stopTour():startTour();}
+  else if(b.dataset.view){stopTour();setView(b.dataset.view);}
+  else if(b.dataset.action==='toggle-open'){stopTour();audioInit();S.open=S.open>.5?0:1;syncOpen();}
   else if(b.dataset.action==='client'){toggleClient();}
   else if(b.dataset.action==='capture'){capture();}
 });
 let pendingView=null, dimTimer=0;
 const onDim=()=>{S.W=+$('#inW').value;S.H=+$('#inH').value;markDirty();clearTimeout(dimTimer);dimTimer=setTimeout(()=>{pendingView='recenter';},250);};
 $('#inW').addEventListener('input',onDim);$('#inH').addEventListener('input',onDim);
-$('#inOpen').addEventListener('input',e=>{S.open=e.target.value/100;syncOpen();});
+$('#inOpen').addEventListener('input',e=>{audioInit();stopTour();S.open=e.target.value/100;syncOpen();});
+$('#inSound').addEventListener('change',e=>{SND.on=e.target.checked;if(SND.on)audioInit();});
 $('#inBand').addEventListener('change',e=>{S.bandeira=e.target.checked;markDirty();});
 $('#inCotas').addEventListener('change',e=>{S.cotas=e.target.checked;if(cotaGroup)cotaGroup.visible=S.cotas;});
 const infoEl=$('#info'), infoBtn=$('#infoToggle');
@@ -1581,13 +1602,136 @@ applyHw();
 rebuild();
 {const p=viewPose('persp');camera.position.copy(p.p);controls.target.copy(p.t);}
 
+/* ================= Animação: arrastar, sons e tour ================= */
+// --- Arrastar a folha diretamente na tela ---
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+let drag=null, hoverT=0;
+function hitRig(e){
+  const r=renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc,camera);
+  const h=ray.intersectObject(rig.group,true);return h.length?h[0]:null;
+}
+function openingScreenSize(){
+  const {x0,x1,y0,y1}=bounds,ym=(y0+y1)/2;
+  const a=projectLabel(V(x0,ym,0)),b=projectLabel(V(x1,ym,0)),c=projectLabel(V(0,y0,0)),d=projectLabel(V(0,y1,0));
+  return {w:Math.max(60,Math.abs(b.x-a.x)),h:Math.max(60,Math.abs(d.y-c.y))};
+}
+function dragDelta(dx,dy){
+  const X=dx/(drag.sw*.5), Y=-dy/(drag.sh*.8), left=drag.hitX<0;
+  switch(S.type){
+    case 'correr2': return S.sub==='2moveis'?(left?2*X:-2*X):-X;
+    case 'correr4': return left?-2*X:2*X;
+    case 'correr3': return -X*.75;
+    case 'veneziana': return -X*.5;
+    case 'camarao': return -X*.5;
+    case 'giro': return S.giroLeaves===2?(left?-X:X):-X*.5;
+    case 'pivot': return -X*.6;
+    case 'osci': return S.osci==='girar'?-X*.5:Y*2;
+    case 'persiana': return Y*.8;
+    case 'maxim': case 'basculante': return Y*1.2;
+    default: return 0;
+  }
+}
+stage.addEventListener('pointerdown',e=>{
+  audioInit();
+  if(tour)stopTour();
+  if(e.button!==0||e.target!==renderer.domElement||!rig||rig.fixed||curView==='corte')return;
+  const h=hitRig(e);if(!h)return;
+  const sz=openingScreenSize();
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:S.open,hitX:h.point.x,sw:sz.w,sh:sz.h};
+  controls.enabled=false;renderer.domElement.style.cursor='grabbing';
+  try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
+  e.stopPropagation();e.preventDefault();
+},{capture:true});
+stage.addEventListener('wheel',()=>{if(tour)stopTour();},{passive:true,capture:true});
+window.addEventListener('pointermove',e=>{
+  if(drag&&e.pointerId===drag.id){S.open=clamp(drag.start+dragDelta(e.clientX-drag.x,e.clientY-drag.y));syncOpen();return;}
+  if(e.pointerType!=='mouse'||e.buttons||!rig||e.target!==renderer.domElement)return;
+  const now=performance.now();if(now-hoverT<70)return;hoverT=now;
+  renderer.domElement.style.cursor=(!rig.fixed&&curView!=='corte'&&hitRig(e))?'grab':'';
+});
+const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;controls.enabled=true;renderer.domElement.style.cursor='';}};
+window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
+
+// --- Sons sintetizados (sem arquivos): rolamento, motor da persiana e batidas de fim de curso ---
+const SND={on:true,ctx:null};
+function audioInit(){
+  if(!SND.on)return;
+  if(SND.ctx){if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{});return;}
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    const ctx=new C();SND.ctx=ctx;
+    const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;SND.noise=buf;
+    const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
+    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=380;bp.Q.value=.9;
+    const g=ctx.createGain();g.gain.value=0;src.connect(bp).connect(g).connect(ctx.destination);src.start();
+    SND.roll=g;SND.rollF=bp;
+    const osc=ctx.createOscillator();osc.type='sawtooth';osc.frequency.value=88;
+    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=340;
+    const mg=ctx.createGain();mg.gain.value=0;osc.connect(lp).connect(mg).connect(ctx.destination);osc.start();SND.motor=mg;
+  }catch(_){SND.ctx=null;}
+}
+function clack(heavy){
+  if(!SND.ctx||!SND.on)return;
+  const ctx=SND.ctx,t=ctx.currentTime,src=ctx.createBufferSource();src.buffer=SND.noise;
+  const f=ctx.createBiquadFilter();f.type=heavy?'lowpass':'highpass';f.frequency.value=heavy?700:2600;
+  const g=ctx.createGain();g.gain.setValueAtTime(heavy?.42:.16,t);g.gain.exponentialRampToValueAtTime(.001,t+(heavy?.14:.05));
+  src.connect(f).connect(g).connect(ctx.destination);src.start(t,Math.random()*1.5);src.stop(t+.18);
+}
+function updateSound(prev,cur,dt){
+  if(!SND.ctx)return;
+  const t=SND.ctx.currentTime, speed=Math.abs(cur-prev)/Math.max(dt,.001), on=SND.on&&!rig.fixed;
+  const sliding=isSliding(S.type)||S.type==='camarao', motor=S.type==='persiana'&&cur<.6&&speed>.01;
+  SND.roll.gain.setTargetAtTime(on&&!motor?Math.min(sliding?.075:.035,speed*(sliding?.11:.05)):0,t,.04);
+  SND.rollF.frequency.setTargetAtTime(sliding?380:180,t,.1);
+  SND.motor.gain.setTargetAtTime(on&&motor?.045:0,t,.06);
+  if(prev!==cur){
+    if((cur===1||cur===0)&&prev!==cur)clack(cur===0);         // fim de curso (fechar = batida mais grave)
+    else if(prev===0&&cur>0)clack(false);                      // destrave do fecho
+  }
+}
+
+// --- Tour automático para a reunião ---
+let tour=null;
+const TOUR=[
+  [0,()=>{setView('persp');S.open=0;}],
+  [1.6,()=>{S.open=1;}],
+  [2.4,()=>{controls.autoRotate=true;controls.autoRotateSpeed=.9;}],
+  [7.2,()=>{controls.autoRotate=false;setView('front');}],
+  [8.8,()=>{S.open=0;}],
+  [11.2,()=>setView('detail')],
+  [14.4,()=>setView('corte')],
+  [18.6,()=>setView('persp')],
+  [19.8,()=>{S.open=1;controls.autoRotate=true;controls.autoRotateSpeed=-.9;}],
+  [24.4,()=>{S.open=0;}],
+  [27,()=>{controls.autoRotate=false;}]
+];
+const TOUR_LEN=28.5;
+function syncTour(){document.querySelectorAll('[data-action="tour"]').forEach(b=>{b.textContent=tour?(b.dataset.short?'Parar':'Parar tour'):(b.dataset.short?'Tour':'Tour automático');b.setAttribute('aria-pressed',!!tour);});}
+function startTour(){tour={t0:performance.now(),i:0};audioInit();syncTour();}
+function stopTour(){if(!tour)return;tour=null;controls.autoRotate=false;syncTour();}
+function runTour(now){
+  const t=(now-tour.t0)/1000;
+  while(tour&&tour.i<TOUR.length&&t>=TOUR[tour.i][0]){TOUR[tour.i][1]();tour.i++;syncOpen();}
+  if(tour&&t>=TOUR_LEN){tour.t0=now;tour.i=0;}
+}
+
 let last=performance.now();
 function tick(now){
   requestAnimationFrame(tick);
   const dt=Math.min(.12,(now-last)/1000);last=now;
   if(dirty){dirty=false;rebuild();}
   if(pendingView){const v=pendingView;pendingView=null;if(v==='recenter')recenter();else setView(v);}
-  if(openCur!==S.open){const step=dt*.75;openCur=Math.abs(S.open-openCur)<=step?S.open:openCur+Math.sign(S.open-openCur)*step;rig.update(openCur);}
+  if(tour)runTour(now);
+  const prevOpen=openCur;
+  if(openCur!==S.open){
+    if(drag){openCur+=(S.open-openCur)*Math.min(1,dt*18);if(Math.abs(S.open-openCur)<5e-4)openCur=S.open;}
+    else{const step=dt*({persiana:.42,pivot:.55,giro:.62,camarao:.6}[S.type]||.72)*S.speed;openCur=Math.abs(S.open-openCur)<=step?S.open:openCur+Math.sign(S.open-openCur)*step;}
+    rig.update(openCur);
+  }
+  updateSound(prevOpen,openCur,dt);
   if(tween){const k=ease(clamp((now-tween.start)/tween.dur));camera.position.lerpVectors(tween.p0,tween.p1,k);controls.target.lerpVectors(tween.t0,tween.t1,k);if(k>=1)tween=null;}
   controls.update();
   if(camera.position.y<.06)camera.position.y=.06;
@@ -1599,7 +1743,7 @@ function tick(now){
 let autoQ=S.quality==='ultra', fpsN=0, fpsAcc=0;
 controls.addEventListener('start',()=>{tween=null;});
 requestAnimationFrame(tick);
-window.__showroom={S,setView,rebuild:markDirty,capture,get rig(){return rig;},get openCur(){return openCur;}};
+window.__showroom={S,setView,rebuild:markDirty,capture,get rig(){return rig;},get openCur(){return openCur;},screenOf:(x,y,z)=>{const p=projectLabel(V(x,y,z)),r=renderer.domElement.getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y};},audioState:()=>SND.ctx?SND.ctx.state:"none"};
 })();
 </script>
 </body>
