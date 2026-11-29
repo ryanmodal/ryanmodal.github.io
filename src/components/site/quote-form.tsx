@@ -7,7 +7,7 @@ import { quoteSchema, maskPhone, quoteMessage, validatePhoto } from '@/lib/site/
 import { submitQuote } from '@/lib/site/quote.functions';
 import { track } from '@/lib/site/analytics';
 
-export function QuoteForm({ compact = false, service }: { compact?: boolean; service?: string }) {
+export function QuoteForm({ compact = false, service, details }: { compact?: boolean; service?: string; details?: string }) {
   const id = useId(); const navigate = useNavigate(); const send = useServerFn(submitQuote);
   const [phone, setPhone] = useState(''); const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false); const [error, setError] = useState('');
@@ -40,7 +40,7 @@ export function QuoteForm({ compact = false, service }: { compact?: boolean; ser
       <div><label htmlFor={`${id}-phone`} className="text-sm font-semibold">Telefone / WhatsApp *</label><input id={`${id}-phone`} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required value={phone} onChange={e => setPhone(maskPhone(e.target.value))} placeholder="(11) 90000-0000" className={fieldClass} aria-invalid={!!errors['phone']} aria-describedby={`${id}-phone-error`} /><p id={`${id}-phone-error`} className="text-xs text-destructive" aria-live="polite">{errors['phone']}</p></div>
       <div><label htmlFor={`${id}-address`} className="text-sm font-semibold">Endereço da obra</label><input id={`${id}-address`} name="address" autoComplete="street-address" maxLength={500} placeholder="Rua, número, bairro e cidade" className={fieldClass} /></div>
       <div><label htmlFor={`${id}-service`} className="text-sm font-semibold">Tipo de serviço</label><select id={`${id}-service`} name="service" defaultValue={service || 'Janelas'} className={fieldClass}>{['Janelas','Portas','Box para banheiro','Guarda-corpo','Portões e gradis','Outros'].map(s => <option key={s}>{s}</option>)}</select></div>
-      <div><label htmlFor={`${id}-details`} className="text-sm font-semibold">Detalhes (opcional)</label><textarea id={`${id}-details`} name="details" maxLength={3000} rows={compact ? 2 : 3} placeholder="Medidas aproximadas e o que você precisa" className={fieldClass} /></div>
+      <div><label htmlFor={`${id}-details`} className="text-sm font-semibold">Detalhes (opcional)</label><textarea id={`${id}-details`} name="details" defaultValue={details} maxLength={3000} rows={compact ? 2 : (details ? 8 : 3)} placeholder="Medidas aproximadas e o que você precisa" className={fieldClass} /></div>
       <div><label htmlFor={`${id}-photo`} className="flex items-center gap-2 text-sm font-semibold"><Paperclip aria-hidden className="size-4" /> Foto do local (opcional)</label><input id={`${id}-photo`} name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 w-full min-w-0 text-xs file:mr-2 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-secondary-foreground" aria-describedby={`${id}-photo-error`} /><p className="mt-1 text-xs text-muted-foreground">JPG, PNG ou WebP · até 5 MB</p><p id={`${id}-photo-error`} className="text-xs text-destructive" aria-live="polite">{errors['photo']}</p></div>
       <div className="hidden" aria-hidden><label htmlFor={`${id}-website`}>Website</label><input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" /></div>
       <input type="hidden" name="source" value="quote" />

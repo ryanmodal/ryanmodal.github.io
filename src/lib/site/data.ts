@@ -86,4 +86,4 @@ export const gallery = [
   { src: project3.url, alt: 'Varanda com guarda-corpo instalado pela Modal Esquadrias', category: 'Guarda-corpo', width: 1200, height: 1600 },
   { src: project4.url, alt: 'Portão de alumínio e guarda-corpo de vidro da Modal Esquadrias', category: 'Portões', width: 1200, height: 1600 },
 ];
-export const allPaths = ['/', ...services.map(s => `/${s.slug}`), ...cities.map(c => `/esquadrias-de-aluminio-${c.slug}`), '/sobre', '/orcamento'];
+export const allPaths = ['/', ...services.map(s => `/${s.slug}`), ...cities.map(c => `/esquadrias-de-aluminio-${c.slug}`), '/sobre', '/orcamento', '/showroom'];
