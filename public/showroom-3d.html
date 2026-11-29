@@ -904,6 +904,7 @@ function capture(){
   $('#shot').hidden=false;$('#shotClose').focus();
 }
 function closeShot(){$('#shot').hidden=true;}
+try{if(window.self!==window.top)$('#shotSave').hidden=true;}catch(_){$('#shotSave').hidden=true;}
 $('#shotClose').addEventListener('click',closeShot);
 $('#shot').addEventListener('click',e=>{if(e.target.id==='shot')closeShot();});
 $('#shotCopy').addEventListener('click',()=>{
