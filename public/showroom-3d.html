@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Showroom 3D Esquadrias</title>
+<title>Showroom 3D Modal Esquadrias</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: palco 3D à esquerda (tela cheia no Modo Cliente) + painel de configuração à direita; no celular o painel desce para baixo do palco. */
 :root{
   --bg:#e9ecea; --panel:#fbfbf9; --raised:#ffffff; --ink:#1b2225; --muted:#5b6669; --line:#dde1de;
-  --accent:#1e5a6b; --accent-ink:#ffffff; --accent-soft:#e1edf0; --chip:#eff1ef;
+  --accent:#006FBA; --accent-ink:#ffffff; --accent-soft:#e2eff9; --navy:#062B4C; --chip:#eff1ef;
   --warn:#8a5210; --warn-bg:#fbefdc; --hud:rgba(251,251,249,.88); --hud-line:rgba(27,34,37,.10);
   --prof:#c4cacd; --prof-line:#3b4549; --glass:#bfe0dc; --pvb:#efe9d4; --gasket:#1b1d1f;
   --display:'Archivo','Helvetica Neue',Arial,sans-serif; --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -19,12 +19,12 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#111517; --panel:#171c1e; --raised:#1e2427; --ink:#e6ebeb; --muted:#97a3a6; --line:#2a3134;
-  --accent:#78b8c8; --accent-ink:#0b1a1e; --accent-soft:#1d3138; --chip:#21282b;
+  --accent:#35B5E8; --accent-ink:#04203a; --accent-soft:#0f2f48; --chip:#21282b;
   --warn:#f0b56c; --warn-bg:#35281a; --hud:rgba(23,28,30,.86); --hud-line:rgba(230,235,235,.12);
   --prof:#4c565a; --prof-line:#c9d1d3; --glass:#2c5452; --pvb:#5e594a; --gasket:#050606; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111517; --panel:#171c1e; --raised:#1e2427; --ink:#e6ebeb; --muted:#97a3a6; --line:#2a3134;
-  --accent:#78b8c8; --accent-ink:#0b1a1e; --accent-soft:#1d3138; --chip:#21282b;
+  --accent:#35B5E8; --accent-ink:#04203a; --accent-soft:#0f2f48; --chip:#21282b;
   --warn:#f0b56c; --warn-bg:#35281a; --hud:rgba(23,28,30,.86); --hud-line:rgba(230,235,235,.12);
   --prof:#4c565a; --prof-line:#c9d1d3; --glass:#2c5452; --pvb:#5e594a; --gasket:#050606; color-scheme:dark}
 
@@ -44,9 +44,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .callout{position:absolute;transform:translateY(-50%);font:500 11.5px/1.2 var(--body);color:#1b2225;background:rgba(255,255,255,.95);border:1px solid rgba(27,34,37,.18);border-radius:6px;padding:5px 8px;white-space:nowrap;box-shadow:0 2px 10px rgba(10,20,25,.12)}
 .callout.left{transform:translate(-100%,-50%)}
 @media (max-width:600px){.callout{font-size:10.5px;padding:4px 6px}}
-.cdot{position:absolute;width:8px;height:8px;border-radius:50%;background:#1e5a6b;border:1.5px solid #fff;transform:translate(-50%,-50%)}
+.cdot{position:absolute;width:8px;height:8px;border-radius:50%;background:#006FBA;border:1.5px solid #fff;transform:translate(-50%,-50%)}
 #leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-#leaders line{stroke:#1e5a6b;stroke-width:1.2}
+#leaders line{stroke:#006FBA;stroke-width:1.2}
 .cota{position:absolute;transform:translate(-50%,-50%);font:500 12px/1 var(--mono);color:#1b2225;background:rgba(255,255,255,.92);
   padding:4px 7px;border-radius:4px;border:1px solid rgba(27,34,37,.25);white-space:nowrap;font-variant-numeric:tabular-nums}
 
@@ -81,6 +81,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 /* ---------- Painel ---------- */
 #panel{overflow:auto;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .brand{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--panel);z-index:2}
+.brand-id{display:flex;gap:11px;align-items:center;min-width:0}
+.brand-logo{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:#062B4C}
+#brandMark{left:14px;bottom:14px;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 5px;pointer-events:none}
+#brandMark img{width:28px;height:28px;border-radius:7px;object-fit:cover;background:#062B4C}
+#brandMark span{font:800 12.5px/1.1 var(--display);color:var(--ink)}
+#brandMark small{display:block;font:500 9.5px/1.2 var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.cb-logo{width:34px;height:34px;border-radius:8px;object-fit:cover;background:#062B4C;flex:none}
+.btn.wa{display:block;text-align:center;text-decoration:none;background:#1f8f4e;border-color:#1f8f4e;color:#fff}
+.foot a{color:var(--accent)}
+.foot strong{color:var(--ink)}
+@media (max-width:860px){#brandMark{display:none}}
+body.client #brandMark{display:none}
 .brand h1{margin:0;font:800 17px/1.1 var(--display);letter-spacing:-.01em}
 .brand p{margin:3px 0 0;color:var(--muted);font-size:12px}
 .grp{padding:16px 20px;border-bottom:1px solid var(--line);display:grid;gap:10px}
@@ -125,7 +137,8 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0}
 .btn.block{width:100%}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.foot{padding:14px 20px 22px;color:var(--muted);font-size:11px}
+.foot{padding:14px 20px 22px;color:var(--muted);font-size:11px;display:grid;gap:6px}
+.foot p{margin:0}
 
 /* ---------- Modo Cliente ---------- */
 #clientBar{display:none;position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 12px;gap:14px;align-items:center;max-width:calc(100% - 24px);overflow-x:auto}
@@ -193,9 +206,12 @@ body.client #info .collapsible{display:none}
       <button type="button" data-view="detail">Detalhe</button>
       <button type="button" data-view="corte">Corte 3D</button>
     </nav>
+    <div id="brandMark" class="hud" aria-hidden="true"><img data-logo alt=""><span>Modal Esquadrias<small>Alumínio sob medida</small></span></div>
     <div id="hint">Arraste para girar · role ou pince para aproximar</div>
 
     <div id="clientBar" class="hud" role="toolbar" aria-label="Controles do Modo Cliente">
+      <img class="cb-logo" data-logo alt="Modal Esquadrias">
+      <div class="sep"></div>
       <div class="cgroup"><span>Cor</span><div class="cgroup" id="cFinish"></div></div>
       <div class="sep"></div>
       <div class="cgroup"><span>Vidro</span><div class="cgroup" id="cGlass"></div></div>
@@ -208,9 +224,12 @@ body.client #info .collapsible{display:none}
 
   <aside id="panel" aria-label="Configurador">
     <div class="brand">
-      <div>
-        <h1>Showroom de Esquadrias</h1>
-        <p>Configure, abra e apresente em 3D</p>
+      <div class="brand-id">
+        <img class="brand-logo" data-logo alt="Modal Esquadrias" width="42" height="42">
+        <div>
+          <h1>Modal Esquadrias</h1>
+          <p>Showroom 3D · Alumínio sob medida</p>
+        </div>
       </div>
       <button class="btn primary" type="button" data-action="client">Modo Cliente</button>
     </div>
@@ -308,9 +327,16 @@ body.client #info .collapsible{display:none}
         <button class="btn" type="button" data-action="client">Modo Cliente</button>
         <button class="btn primary" type="button" data-action="capture">Capturar proposta</button>
       </div>
-      <p class="note">A captura gera uma imagem limpa com selo das especificações, pronta para enviar ao cliente pelo WhatsApp.</p>
+      <p class="note">A captura gera uma imagem com o selo da Modal e as especificações, pronta para enviar ao cliente pelo WhatsApp.</p>
+      <a class="btn wa block" id="waLink" href="https://wa.me/5511937053816" target="_blank" rel="noopener noreferrer">Pedir orçamento desta configuração no WhatsApp</a>
+      <p class="note">Atendimento Modal Esquadrias: <strong>(11) 93705-3816</strong></p>
     </div>
-    <div class="foot">Visualização ilustrativa. Cores e texturas variam conforme a tela e o lote de pintura.</div>
+    <div class="foot">
+      <p><strong>Modal Esquadrias</strong> · Fabricação própria e instalação com equipe própria · Garantia de 3 anos por escrito</p>
+      <p>Av. Alfredo de Paula, 456 — Jardim Luíza, Franco da Rocha/SP<br>Seg a sex 08:30–17:30 · Sáb 09:00–12:00</p>
+      <p><a href="https://www.instagram.com/modal.esquadrias/" target="_blank" rel="noopener noreferrer">@modal.esquadrias</a> · <a href="https://modalesquadrias.com.br" target="_blank" rel="noopener noreferrer">modalesquadrias.com.br</a></p>
+      <p>Visualização ilustrativa. Cores e texturas variam conforme a tela e o lote de pintura.</p>
+    </div>
   </aside>
 </div>
 
@@ -339,6 +365,18 @@ if (!window.THREE || !THREE.OrbitControls) {
   stage.insertAdjacentHTML('beforeend','<div id="fatal"><p>Não foi possível carregar o motor 3D (Three.js). Verifique a conexão com a internet e recarregue a página.</p></div>');
   return;
 }
+
+/* ================= Marca ================= */
+const BRAND={name:'Modal Esquadrias',phone:'(11) 93705-3816',wa:'5511937053816',insta:'@modal.esquadrias',site:'modalesquadrias.com.br',
+  logo:'/__l5e/assets-v1/6b6fe4f3-265f-4625-80a1-54dffe5533cf/logo-modal-esquadrias.webp'};
+function fallbackLogo(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  g.fillStyle='#062B4C';g.beginPath();g.moveTo(26,0);g.arcTo(128,0,128,128,26);g.arcTo(128,128,0,128,26);g.arcTo(0,128,0,0,26);g.arcTo(0,0,128,0,26);g.fill();
+  g.fillStyle='#35B5E8';g.fillRect(28,94,72,7);g.fillStyle='#fff';g.font='800 66px Archivo, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('M',64,56);
+  return c.toDataURL('image/png');}
+const logoImg=new Image();let logoReady=false;
+logoImg.onload=()=>{logoReady=true;document.querySelectorAll('img[data-logo]').forEach(i=>i.src=logoImg.src);if(typeof drawPlaque==='function')drawPlaque();};
+logoImg.onerror=()=>{if(!logoImg.dataset.fb){logoImg.dataset.fb='1';logoImg.src=fallbackLogo();}};
+logoImg.src=BRAND.logo;
 
 /* ================= Dados ================= */
 const LINES = {
@@ -1094,6 +1132,16 @@ function buildEnvironment(W,H,y0,fd){
 }
 
 /* ---------- Corte 3D: amostra seccionada do perfil sobre pedestal ---------- */
+const plaqueCanvas=document.createElement('canvas');plaqueCanvas.width=1024;plaqueCanvas.height=256;
+const PLAQUE_TEX=new THREE.CanvasTexture(plaqueCanvas);PLAQUE_TEX.encoding=THREE.sRGBEncoding;PLAQUE_TEX.anisotropy=maxAniso;
+function drawPlaque(){const g=plaqueCanvas.getContext('2d');g.fillStyle='#062B4C';g.fillRect(0,0,1024,256);
+  g.fillStyle='#35B5E8';g.fillRect(0,236,1024,20);
+  let x=60;if(logoReady){g.drawImage(logoImg,48,40,160,160);x=240;}
+  g.fillStyle='#fff';g.font='800 92px Archivo, Arial, sans-serif';g.textBaseline='alphabetic';g.fillText('MODAL ESQUADRIAS',x,128);
+  g.fillStyle='#9fd3f2';g.font='500 40px "IBM Plex Sans", Arial, sans-serif';g.fillText('ALUMÍNIO SOB MEDIDA · SHOWROOM 3D',x,190);
+  PLAQUE_TEX.needsUpdate=true;}
+drawPlaque();
+const plaqueMat=new THREE.MeshStandardMaterial({map:PLAQUE_TEX,roughness:.35,metalness:.2});
 const NCH={l25:1,suprema:2,l30:2,gold:3,l42:3};
 function chambers(z0,z1,a0,a1,nz,na,t){
   const out=[],cw=(z1-z0-(nz-1)*t)/nz,ch=(a1-a0-(na-1)*t)/na;
@@ -1120,6 +1168,7 @@ function buildSample(W){
   const pd=Math.max(.42,fd*SC+.12);
   root.add(box(.52,.78,pd,MAT.concrete,0,.39,0));
   root.add(box(.54,.02,pd+.02,MAT.stone,0,.79,0));
+  const plq=new THREE.Mesh(track(new THREE.PlaneGeometry(.44,.11)),plaqueMat);plq.position.set(.2615,.705,0);plq.rotation.y=Math.PI/2;root.add(plq);
   smp.position.set(0,.8,0);smp.scale.setScalar(SC);root.add(smp);
   const fr=profBar(L,P.fw,frameProfile(P.fw,fd,P),0,0,mats,frameHoles(P.fw,fd,P));fr.rotation.z=Math.PI;fr.position.y=P.fw/2;smp.add(fr);
   addCallout(V(L/2,P.fw*.55,-fd*.15),`Marco ${Math.round(P.fw*1000)} × ${Math.round(fd*1000)} mm · ${NCH[S.line]} câmara${NCH[S.line]>1?'s':''}`);
@@ -1159,7 +1208,7 @@ function buildSample(W){
   return root;
 }
 function samplePose(){
-  const c=sampleRoot.localToWorld(new THREE.Vector3(0,1.05,0));
+  const c=sampleRoot.localToWorld(new THREE.Vector3(0,.98,0));
   const face=new THREE.Vector3(Math.cos(-.9),0,-Math.sin(-.9)), lz=new THREE.Vector3(Math.sin(-.9),0,Math.cos(-.9));
   const dir=face.clone().add(lz.multiplyScalar(.55)).add(new THREE.Vector3(0,.42,0)).normalize();
   return {t:c,p:c.clone().addScaledVector(dir,1.45)};
@@ -1381,6 +1430,13 @@ function syncUI(){
   $('#iSpecs').innerHTML=`<dt>Face do marco</dt><dd>${mm(P.fw)}</dd><dt>Profundidade</dt><dd>${mm(profileDepth())}</dd><dt>Perfil da folha</dt><dd>${mm(leafDims()[0])} × ${mm(leafDims()[1])}</dd><dt>Câmaras</dt><dd>${NCH[S.line]} no marco · parede ${(P.t*1000).toFixed(1).replace('.',',')} mm</dd><dt>Trilho</dt><dd>${isSliding(S.type)?mm(P.rail):'—'}</dd><dt>Cortes</dt><dd>marco ${P.mF?'45°':'90°'} · folha ${P.mS?'45°':'90°'}</dd>`;
   $('#iUso').innerHTML=`${P.desc} <strong>Indicação:</strong> ${P.uso}<br><strong>${TYPES[S.type].name}:</strong> ${TYPES[S.type].desc}`;
   drawSection();
+  $('#waLink').href='https://wa.me/'+BRAND.wa+'?text='+encodeURIComponent(`Olá! Montei uma esquadria no Showroom 3D da Modal Esquadrias e gostaria de um orçamento:
+• Modelo: ${modelName()}
+• ${P.name}
+• Medidas: ${S.W.toFixed(2).replace('.',',')} × ${S.H.toFixed(2).replace('.',',')} m (L × A)
+• Cor: ${FINISHES[S.finish].name}
+• Vidro: ${GLASSES[S.glass].spec}
+• Ferragens: ${HW[S.hw].name}`);
   syncOpen();
 }
 function syncOpen(){
@@ -1455,8 +1511,8 @@ function capture(){
   if(lastCallouts.length){ // indicações do corte 3D
     g.font=`500 ${11.5*dpr}px "IBM Plex Sans", sans-serif`;g.textBaseline='middle';
     for(const c of lastCallouts){
-      g.strokeStyle='#1e5a6b';g.lineWidth=1.2*dpr;g.beginPath();g.moveTo(c.x*dpr,c.y*dpr);g.lineTo(c.lx*dpr,c.ly*dpr);g.stroke();
-      g.fillStyle='#1e5a6b';g.beginPath();g.arc(c.x*dpr,c.y*dpr,3.5*dpr,0,Math.PI*2);g.fill();
+      g.strokeStyle='#006FBA';g.lineWidth=1.2*dpr;g.beginPath();g.moveTo(c.x*dpr,c.y*dpr);g.lineTo(c.lx*dpr,c.ly*dpr);g.stroke();
+      g.fillStyle='#006FBA';g.beginPath();g.arc(c.x*dpr,c.y*dpr,3.5*dpr,0,Math.PI*2);g.fill();
       const tw=g.measureText(c.text).width+16*dpr, bx=c.right?c.lx*dpr:c.lx*dpr-tw;
       g.fillStyle='rgba(255,255,255,.95)';roundRect(g,bx,c.ly*dpr-12*dpr,tw,24*dpr,6*dpr);g.fill();
       g.fillStyle='#1b2225';g.textAlign='left';g.fillText(c.text,bx+8*dpr,c.ly*dpr+.5);
@@ -1464,21 +1520,27 @@ function capture(){
   }
   const s=Math.max(dpr,Math.min(w,h)/560);
   const rows=[['Linha',params().name],['Modelo',modelName()],['Medidas',`${S.W.toFixed(2).replace('.',',')} × ${S.H.toFixed(2).replace('.',',')} m (L × A)`],['Cor',FINISHES[S.finish].name],['Vidro',GLASSES[S.glass].spec],['Ferragens',HW[S.hw].name]];
+  const promise='Medição gratuita · Garantia de 3 anos por escrito', contact=`${BRAND.phone} · ${BRAND.insta} · ${BRAND.site}`;
   g.textAlign='left';g.textBaseline='alphabetic';
-  g.font=`500 ${11*s}px "IBM Plex Sans", sans-serif`;
-  let vw=0;for(const r of rows){vw=Math.max(vw,g.measureText(r[1]).width);}
-  g.font=`700 ${13*s}px Archivo, sans-serif`;const tw0=g.measureText('Proposta · Esquadria de Alumínio').width+9*s+90*s;
-  const pad=14*s, lw=62*s, bw=Math.min(w-32*s,pad*2+Math.max(lw+vw,tw0)), bh=pad*2+24*s+rows.length*17*s;
+  g.font=`500 ${11*s}px "IBM Plex Sans", sans-serif`;let vw=0;for(const r of rows)vw=Math.max(vw,g.measureText(r[1]).width);
+  g.font=`400 ${9.5*s}px "IBM Plex Sans", sans-serif`;const cw=Math.max(g.measureText(contact).width,g.measureText(promise).width);
+  g.font=`800 ${14*s}px Archivo, sans-serif`;const hw0=g.measureText(BRAND.name).width+44*s+86*s;
+  const pad=14*s, lw=62*s, hh=48*s, ls=30*s;
+  const bw=Math.min(w-32*s,pad*2+Math.max(lw+vw,cw,hw0)), bh=hh+pad*.8+rows.length*17*s+12*s+30*s+pad*.5;
   const bx=16*s, by=h-bh-16*s;
-  g.fillStyle='rgba(251,251,249,.93)';roundRect(g,bx,by,bw,bh,10*s);g.fill();
-  g.strokeStyle='rgba(27,34,37,.14)';g.lineWidth=1*s;g.stroke();
-  g.fillStyle='#1e5a6b';g.fillRect(bx+pad,by+pad,3*s,14*s);
-  g.fillStyle='#1b2225';g.font=`700 ${13*s}px Archivo, sans-serif`;g.fillText('Proposta · Esquadria de Alumínio',bx+pad+9*s,by+pad+12*s);
-  const d=new Date();g.font=`400 ${10*s}px "IBM Plex Mono", monospace`;g.fillStyle='#5b6669';
-  rows.forEach((r,i)=>{const y=by+pad+24*s+(i+1)*17*s-4*s;g.font=`400 ${10*s}px "IBM Plex Mono", monospace`;g.fillStyle='#5b6669';g.fillText(r[0].toUpperCase(),bx+pad,y);
+  g.save();roundRect(g,bx,by,bw,bh,10*s);g.fillStyle='rgba(251,251,249,.96)';g.fill();g.clip();g.fillStyle='#062B4C';g.fillRect(bx,by,bw,hh);g.fillStyle='#35B5E8';g.fillRect(bx,by+hh-2*s,bw,2*s);g.restore();
+  g.strokeStyle='rgba(6,43,76,.22)';g.lineWidth=s;roundRect(g,bx,by,bw,bh,10*s);g.stroke();
+  g.save();roundRect(g,bx+pad,by+(hh-ls)/2,ls,ls,6*s);g.clip();g.drawImage(logoImg,bx+pad,by+(hh-ls)/2,ls,ls);g.restore();
+  g.fillStyle='#ffffff';g.font=`800 ${14*s}px Archivo, sans-serif`;g.fillText(BRAND.name,bx+pad+ls+10*s,by+hh/2-1*s);
+  g.fillStyle='#9fd3f2';g.font=`500 ${9.5*s}px "IBM Plex Sans", sans-serif`;g.fillText('Proposta · Esquadria de Alumínio',bx+pad+ls+10*s,by+hh/2+12*s);
+  g.textAlign='right';g.fillStyle='rgba(255,255,255,.78)';g.font=`400 ${9.5*s}px "IBM Plex Mono", monospace`;g.fillText(new Date().toLocaleDateString('pt-BR'),bx+bw-pad,by+hh/2+4*s);
+  g.textAlign='left';
+  rows.forEach((r,i)=>{const y=by+hh+pad*.8+(i+1)*17*s-5*s;g.font=`400 ${10*s}px "IBM Plex Mono", monospace`;g.fillStyle='#5b6669';g.fillText(r[0].toUpperCase(),bx+pad,y);
     g.font=`500 ${11*s}px "IBM Plex Sans", sans-serif`;g.fillStyle='#1b2225';g.fillText(r[1],bx+pad+lw,y);});
-  g.font=`400 ${9.5*s}px "IBM Plex Mono", monospace`;g.fillStyle='rgba(27,34,37,.55)';g.textAlign='right';
-  g.fillText(d.toLocaleDateString('pt-BR'),bx+bw-pad,by+pad+12*s);
+  const fy=by+hh+pad*.8+rows.length*17*s+8*s;
+  g.strokeStyle='rgba(6,43,76,.14)';g.beginPath();g.moveTo(bx+pad,fy);g.lineTo(bx+bw-pad,fy);g.stroke();
+  g.font=`600 ${9.5*s}px "IBM Plex Sans", sans-serif`;g.fillStyle='#006FBA';g.fillText(promise,bx+pad,fy+14*s);
+  g.font=`400 ${9.5*s}px "IBM Plex Sans", sans-serif`;g.fillStyle='#5b6669';g.fillText(contact,bx+pad,fy+28*s);
   const url=c.toDataURL('image/png');
   $('#shotImg').src=url;shotURL=url;shotBlob=null;
   c.toBlob(b=>{shotBlob=b;const can=b&&navigator.canShare&&(()=>{try{return navigator.canShare({files:[new File([b],'proposta.png',{type:'image/png'})]});}catch(_){return false;}})();$('#shotShare').hidden=!can;},'image/png');
