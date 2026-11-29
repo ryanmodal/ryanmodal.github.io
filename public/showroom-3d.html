@@ -61,7 +61,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .s-frame{fill:var(--prof);stroke:var(--prof-line);stroke-width:.8}
 .s-hollow{fill:var(--bg);stroke:var(--prof-line);stroke-width:.5}
 .s-glass{fill:var(--glass);stroke:var(--prof-line);stroke-width:.4}
-.s-pvb{fill:var(--pvb)} .s-gasket{fill:var(--gasket)}
+.s-pvb{fill:var(--pvb)} .s-spacer{fill:var(--prof-line)} .s-louver{stroke:var(--prof-line);stroke-width:1.6;fill:none} .s-gasket{fill:var(--gasket)}
 .uso{font-size:12px;margin:0;border-top:1px solid var(--hud-line);padding-top:8px}
 .uso strong{font-weight:600}
 .disclaimer{font-size:10.5px;color:var(--muted);margin:0}
@@ -117,6 +117,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0}
 .btn{border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:9px 14px;font-weight:600;font-size:13px;white-space:nowrap}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .foot{padding:14px 20px 22px;color:var(--muted);font-size:11px}
 
@@ -222,6 +223,15 @@ body.client #info .collapsible{display:none}
         <button type="button" data-mods="1">1 módulo</button>
         <button type="button" data-mods="2">2 módulos</button>
       </div>
+      <div class="seg" id="subGiro" role="group" aria-label="Folhas" hidden>
+        <button type="button" data-giro="1">1 folha</button>
+        <button type="button" data-giro="2">2 folhas</button>
+      </div>
+      <div class="seg" id="subOsci" role="group" aria-label="Movimento" hidden>
+        <button type="button" data-osci="oscilar">Oscilar (ventilar)</button>
+        <button type="button" data-osci="girar">Girar (abrir)</button>
+      </div>
+      <p class="note" id="typeDesc"></p>
     </div>
 
     <div class="grp">
@@ -237,6 +247,8 @@ body.client #info .collapsible{display:none}
       <p class="note" id="install"></p>
       <p class="warn" id="warn" hidden></p>
       <label class="switch" for="inCotas">Mostrar cotas técnicas <input id="inCotas" type="checkbox" checked></label>
+      <label class="switch" for="inBand">Bandeira superior fixa <input id="inBand" type="checkbox"></label>
+      <p class="note" id="bandNote"></p>
     </div>
 
     <div class="grp">
@@ -247,6 +259,17 @@ body.client #info .collapsible{display:none}
     <div class="grp">
       <h3>Vidro <span id="glsName"></span></h3>
       <div class="swatches" id="glasses"></div>
+      <div class="seg" role="group" aria-label="Divisões do vidro">
+        <button type="button" data-grid="none">Sem divisões</button>
+        <button type="button" data-grid="travessa">Travessa</button>
+        <button type="button" data-grid="industrial">Industrial</button>
+      </div>
+      <p class="warn" id="warnGlass" hidden></p>
+    </div>
+
+    <div class="grp">
+      <h3>Ferragens <span id="hwName"></span></h3>
+      <div class="swatches" id="hws"></div>
     </div>
 
     <div class="grp">
@@ -328,26 +351,49 @@ const PROF={l25:{ch:.0006,step:0,groove:0},suprema:{ch:.0008,step:0,groove:0},l3
 for(const k in PROF)Object.assign(LINES[k],PROF[k]);
 
 const TYPES = {
-  correr2:{name:'Correr 2 folhas',def:{W:2.0,H:1.4}},
-  correr4:{name:'Correr 4 folhas',def:{W:3.6,H:2.3}},
-  persiana:{name:'Integrada c/ persiana',def:{W:1.6,H:1.5}},
-  maxim:{name:'Maxim-ar',def:{W:1.2,H:1.0}},
-  pivot:{name:'Pivotante',def:{W:1.4,H:2.5}}
+  correr2:{name:'Correr 2 folhas',def:{W:2.0,H:1.4},desc:'Folhas deslizam sobre trilhos sem ocupar espaço interno; abre até 50% do vão. Quartos, salas e cozinhas.'},
+  correr3:{name:'Correr 3 folhas',def:{W:2.0,H:1.2},desc:'Três folhas móveis em trilho triplo: abre cerca de 2/3 do vão e permite ventilar de qualquer lado.'},
+  correr4:{name:'Correr 4 folhas',def:{W:3.6,H:2.3},desc:'Abertura central com 2 folhas laterais e 2 centrais móveis. Salas, varandas e grandes vãos.'},
+  veneziana:{name:'Correr c/ veneziana',def:{W:1.5,H:1.2},desc:'Folhas de vidro e de veneziana em trilho quádruplo: ventila e escurece mesmo com o vidro fechado. Ideal para quartos.'},
+  persiana:{name:'Integrada c/ persiana',def:{W:1.6,H:1.5},desc:'Persiana de enrolar integrada à caixa superior: controle de luz, privacidade e segurança extra.'},
+  camarao:{name:'Camarão (sanfonada)',def:{W:3.0,H:2.3},desc:'Folhas articuladas que se dobram como um leque e liberam quase todo o vão. Varandas gourmet e áreas de lazer.'},
+  giro:{name:'Giro (de abrir)',def:{W:1.6,H:2.2},desc:'Folhas com dobradiças laterais e maçaneta, abrindo para dentro com passagem total. Entradas, sacadas e cozinhas.'},
+  osci:{name:'Oscilobatente',def:{W:1.0,H:1.3},desc:'Uma folha, dois movimentos: oscila no topo para ventilar com segurança ou gira para abertura total e limpeza.'},
+  maxim:{name:'Maxim-ar',def:{W:1.2,H:1.0},desc:'Folha projetada para fora com braços articulados; ventila mesmo com chuva leve. Banheiros, cozinhas e áreas de serviço.'},
+  basculante:{name:'Basculante',def:{W:1.0,H:1.0},desc:'Lâminas giram no eixo central, acionadas por alavanca: ventilação com privacidade em banheiros e lavanderias.'},
+  pivot:{name:'Pivotante',def:{W:1.4,H:2.5},desc:'Folha gira sobre pinos no piso e no topo, com puxador de grande porte. Entradas sociais de alto padrão.'},
+  fixo:{name:'Fixo / pele de vidro',def:{W:3.0,H:2.6},desc:'Painéis fixos modulados por montantes e travessas: máxima iluminação para vitrines, fachadas e vãos amplos.'}
 };
 const TYPE_ICONS = {
   correr2:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="40" height="28" rx="1"/><rect x="5" y="6" width="19" height="22"/><rect x="20" y="7.5" width="19" height="19" stroke-dasharray="2 1.5"/><path d="M27 17h-6m2-2-2 2 2 2"/></svg>',
+  correr3:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="40" height="28" rx="1"/><path d="M15 6v22M29 6v22"/><path d="M25 17h-6m2-2-2 2 2 2M38 17h-6m2-2-2 2 2 2" stroke-width="1.2"/></svg>',
   correr4:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="40" height="28" rx="1"/><path d="M12 6v22M22 6v22M32 6v22"/><path d="M19 17h-4m1.5-1.5L15 17l1.5 1.5M25 17h4m-1.5-1.5L29 17l-1.5 1.5"/></svg>',
+  veneziana:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="40" height="28" rx="1"/><path d="M22 6v22"/><path d="M5 9h15M5 13h15M5 17h15M5 21h15M5 25h15" stroke-width="1.1"/></svg>',
   persiana:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="40" height="7" rx="1"/><rect x="2" y="9" width="40" height="23"/><path d="M5 13h34M5 16.5h34M5 20h34" stroke-width="1.1"/><path d="M22 28v-5m-2 2 2-2 2 2"/></svg>',
+  camarao:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="40" height="28" rx="1"/><path d="M5 27l6-20 6 20 6-20 6 20"/><path d="M33 17h6" stroke-dasharray="2 1.5"/></svg>',
+  giro:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="2" width="32" height="31" rx="1"/><path d="M22 5v26"/><path d="M9 31a13 13 0 0 1 13-13M35 31a13 13 0 0 0-13-13" stroke-width="1" stroke-dasharray="2 1.5"/><path d="M19 17h-2M25 17h2" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  osci:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="2" width="28" height="30" rx="1"/><path d="M11 29 22 5l11 24M11 5l22 12-22 12" stroke-width="1" stroke-dasharray="2 1.5"/></svg>',
   maxim:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="3" width="32" height="28" rx="1"/><path d="M9 6h26L30 26H14Z"/><path d="M9 6l5 20M35 6l-5 20" stroke-width="1" stroke-dasharray="2 1.5"/></svg>',
-  pivot:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="10" y="2" width="24" height="31" rx="1"/><path d="M13 5h16l-4 2v22l4 2H13Z" /><path d="M27 12v10" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="31" r="1.2" fill="currentColor"/></svg>'
+  basculante:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="2" width="28" height="30" rx="1"/><path d="M11 8l22 4M11 15l22 4M11 22l22 4" stroke-width="2"/></svg>',
+  pivot:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="10" y="2" width="24" height="31" rx="1"/><path d="M13 5h16l-4 2v22l4 2H13Z" /><path d="M27 12v10" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="31" r="1.2" fill="currentColor"/></svg>',
+  fixo:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="40" height="30" rx="1"/><path d="M15.5 2v30M28.5 2v30M2 22h40"/></svg>'
 };
 
 const FINISHES = {
   preto:{name:'Preto Fosco',css:'radial-gradient(circle at 35% 30%,#3a3c3f,#141516 70%)'},
   branco:{name:'Branco Brilhante',css:'radial-gradient(circle at 35% 30%,#ffffff,#e4e4e0 70%)'},
-  bronze:{name:'Bronze / Corten',css:'radial-gradient(circle at 35% 30%,#7d5638,#3b2416 75%)'},
+  grafite:{name:'Cinza Grafite',css:'radial-gradient(circle at 35% 30%,#62666b,#2c2f33 70%)'},
+  bronze:{name:'Bronze Escuro',css:'radial-gradient(circle at 35% 30%,#5e3f29,#24160d 75%)'},
+  corten:{name:'Corten',css:'radial-gradient(circle at 35% 30%,#b0602e,#5a2810 75%)'},
   anodizado:{name:'Anodizado Natural',css:'repeating-linear-gradient(90deg,#c9ccce 0 2px,#b3b7ba 2px 3px,#d7d9db 3px 5px)'},
+  champagne:{name:'Anodizado Champanhe',css:'repeating-linear-gradient(90deg,#cdb994 0 2px,#ae9970 2px 3px,#dccaa5 3px 5px)'},
   madeira:{name:'Amadeirado',css:'repeating-linear-gradient(8deg,#8a5a34 0 3px,#a06c42 3px 6px,#7a4c2b 6px 8px)'}
+};
+const HW = {
+  inox:{name:'Inox escovado',css:'linear-gradient(135deg,#f0f2f3,#a9adb1 60%,#e1e4e6)',c:0xd8dbde,r:.16,m:1},
+  preto:{name:'Preto fosco',css:'radial-gradient(circle at 35% 30%,#3a3c3f,#121314 70%)',c:0x1a1b1c,r:.5,m:.3},
+  dourado:{name:'Dourado escovado',css:'linear-gradient(135deg,#f3dfa8,#b48a3c 60%,#e8cf8e)',c:0xd2ac62,r:.22,m:1},
+  grafite:{name:'Grafite',css:'radial-gradient(circle at 35% 30%,#6a6e73,#33363a 70%)',c:0x4a4e53,r:.32,m:.85}
 };
 const GLASSES = {
   incolor:{name:'Incolor Temperado',spec:'Temperado incolor 8 mm',css:'linear-gradient(135deg,#eaf6f4,#bfdcd8 60%,#e8f3f1)'},
@@ -355,10 +401,14 @@ const GLASSES = {
   verde:{name:'Verde',spec:'Temperado verde 8 mm',css:'linear-gradient(135deg,#bfe2cf,#7fb59a 60%,#b4d9c4)'},
   prata:{name:'Refletivo Prata',spec:'Refletivo prata 8 mm',css:'linear-gradient(135deg,#f4f6f8,#9aa6b0 55%,#e4e9ed)'},
   champanhe:{name:'Refletivo Champanhe',spec:'Refletivo champanhe 8 mm',css:'linear-gradient(135deg,#f6ead0,#b8975c 55%,#efdcb4)'},
+  bronze:{name:'Bronze',spec:'Temperado bronze 8 mm',css:'linear-gradient(135deg,#dcc3a4,#9a7650 60%,#cdb08c)'},
+  boreal:{name:'Mini Boreal',spec:'Impresso mini boreal 4 mm (privacidade)',css:'radial-gradient(circle at 50% 50%,rgba(255,255,255,.95) 0 1.5px,transparent 2.5px) 0 0/6px 6px,linear-gradient(135deg,#eef4f2,#c9dbd6)'},
+  jateado:{name:'Jateado',spec:'Temperado jateado 8 mm (fosco)',css:'linear-gradient(135deg,#f7f9f8,#dbe3e1)'},
+  insulado:{name:'Insulado Termoacústico',spec:'Insulado 6 + 12 + 6 mm (câmara de ar)',css:'linear-gradient(90deg,#d7ebe6 0 38%,#9aa0a6 38% 62%,#d7ebe6 62%)',insulated:true},
   laminado:{name:'Laminado Acústico',spec:'Laminado 4+4 mm, PVB acústico',css:'linear-gradient(135deg,#eef6f3 0 45%,#f5efdc 45% 55%,#d2e6e2 55%)',laminated:true}
 };
 
-const S = {line:'suprema',type:'correr2',sub:'1fixa',mods:1,W:2.0,H:1.4,finish:'preto',glass:'incolor',open:0,cotas:true,light:'dia',quality:(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||window.innerWidth<860?'alta':'ultra'};
+const S = {line:'suprema',type:'correr2',sub:'1fixa',mods:1,W:2.0,H:1.4,finish:'preto',glass:'incolor',open:0,cotas:true,giroLeaves:2,osci:'oscilar',bandeira:false,grid:'none',hw:'inox',light:'dia',quality:(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||window.innerWidth<860?'alta':'ultra'};
 let openCur = 0;
 
 /* ================= Utilidades ================= */
@@ -423,6 +473,11 @@ const NRM = {
   wood: normalTex(TEX.wood.image,1.6,[.8,3]),
   floorWood: normalTex(TEX.floorWood.image,3,[3,1.5])
 };
+TEX.corten=canvasTex(512,512,(g,w,h)=>{const r=rng(31);g.fillStyle='#86411d';g.fillRect(0,0,w,h);
+  for(let i=0;i<9000;i++){const a=r();g.fillStyle=a<.4?`rgba(160,80,35,${r()*.35})`:a<.75?`rgba(70,30,12,${r()*.3})`:`rgba(190,110,55,${r()*.25})`;const s=1+r()*9;g.fillRect(r()*w,r()*h,s,s*(.4+r()));}},{rep:[2,2]});
+NRM.boreal=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);const r=rng(17);
+  for(let i=0;i<260;i++){const x=r()*256,y=r()*256,rad=6+r()*7;for(const ox of [-256,0,256])for(const oy of [-256,0,256]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rad);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x+ox-rad,y+oy-rad,rad*2,rad*2);}}
+  return normalTex(c,3,[1,1]);})();
 
 /* ---------- Iluminação: Dia / Entardecer ---------- */
 const LIGHTS = {
@@ -510,7 +565,9 @@ const MAT = {
   art: new THREE.MeshStandardMaterial({color:0xc7884f,roughness:.8}),
   lamp: new THREE.MeshStandardMaterial({color:0xfff3e0,emissive:0xffc98a,emissiveIntensity:0,roughness:.6})
 };
+MAT.spacer=new THREE.MeshStandardMaterial({color:0x9aa0a6,metalness:.8,roughness:.4});
 lampMat=MAT.lamp;
+function applyHw(){const h=HW[S.hw];MAT.inox.color.setHex(h.c);MAT.inox.roughness=h.r;MAT.inox.metalness=h.m;}
 function applyFinish(){
   const m=MAT.alu;
   m.map=null;m.roughnessMap=null;m.normalMap=null;m.clearcoat=0;m.clearcoatRoughness=.1;m.envMapIntensity=1;
@@ -519,6 +576,9 @@ function applyFinish(){
     case 'branco': m.color.setHex(0xeeeeea);m.metalness=0;m.roughness=.28;m.clearcoat=.9;m.clearcoatRoughness=.06;break;
     case 'bronze': m.color.setHex(0x2e1c12);m.metalness=.5;m.roughness=.5;m.clearcoat=.3;m.envMapIntensity=.8;break;
     case 'anodizado': m.color.setHex(0xa9adb1);m.metalness=.95;m.roughness=.36;m.roughnessMap=TEX.brushed;m.envMapIntensity=.9;break;
+    case 'grafite': m.color.setHex(0x383b3f);m.metalness=.35;m.roughness=.62;m.roughnessMap=TEX.micro;break;
+    case 'corten': m.color.setHex(0xffffff);m.metalness=.1;m.roughness=.88;m.map=TEX.corten;break;
+    case 'champagne': m.color.setHex(0xb5a07a);m.metalness=.92;m.roughness=.34;m.roughnessMap=TEX.brushed;m.envMapIntensity=.9;break;
     case 'madeira': m.color.setHex(0xffffff);m.metalness=0;m.roughness=.55;m.map=TEX.wood;m.normalMap=NRM.wood;m.normalScale.set(.35,.35);m.clearcoat=.3;m.clearcoatRoughness=.25;break;
   }
   m.needsUpdate=true;
@@ -533,7 +593,11 @@ function glassMat(key){
     verde:{color:0xa9dcc0},
     prata:{color:0x8e979f,transmission:.22,metalness:.92,roughness:.025,envMapIntensity:1.7},
     champanhe:{color:0xa88a58,transmission:.22,metalness:.92,roughness:.03,envMapIntensity:1.7},
-    laminado:{color:0xe4f1ec,roughness:.06,thickness:.012}
+    laminado:{color:0xe4f1ec,roughness:.06,thickness:.012},
+    bronze:{color:0xcda57a,transmission:.92},
+    boreal:{color:0xf4f8f6,roughness:.16,normalMap:NRM.boreal,normalScale:new THREE.Vector2(.9,.9)},
+    jateado:{color:0xf7f9f8,roughness:.62,transmission:.95},
+    insulado:{color:0xeaf5f1}
   }[key];
   return GLASS_MAT[key]=new THREE.MeshPhysicalMaterial(Object.assign({},base,P));
 }
@@ -596,12 +660,29 @@ function rectFrame(W,H,w,pts,miter,mat,skipBottom){
   }
   return g;
 }
+function pane(w,h,t,mat,z){
+  const geo=track(new THREE.BoxGeometry(w,h,t)),uv=geo.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/.12,uv.getY(i)*h/.12); // textura de vidro impresso em escala real
+  const m=new THREE.Mesh(geo,mat);m.position.z=z;return m;
+}
 function glassPane(w,h){
-  const g=new THREE.Group();const gm=glassMat(S.glass);
-  if(GLASSES[S.glass].laminated){
-    g.add(box(w-.002,h-.002,.0012,pvbMat,0,0,0,false),box(w,h,.004,gm,0,0,-.0027,false),box(w,h,.004,gm,0,0,.0027,false));
-  } else g.add(box(w,h,.008,gm,0,0,0,false));
+  const g=new THREE.Group(),G=GLASSES[S.glass],gm=glassMat(S.glass);
+  if(G.laminated){g.add(pane(w-.002,h-.002,.0012,pvbMat,0),pane(w,h,.004,gm,-.0027),pane(w,h,.004,gm,.0027));}
+  else if(G.insulated){ // 6 + 12 (câmara) + 6 com espaçador de alumínio e selante
+    g.add(pane(w,h,.005,gm,-.0085),pane(w,h,.005,gm,.0085));
+    g.add(rectFrame(w-.002,h-.002,.009,rectProfile(.009,.012),false,MAT.spacer));
+    g.add(rectFrame(w,h,.003,rectProfile(.003,.0118),false,MAT.rubber));
+  }
+  else g.add(pane(w,h,.008,gm,0));
   return g;
+}
+// Divisões no vidro: travessa central ou grade estilo industrial
+function glassGrid(g,gw,gh,depth){
+  if(S.grid==='none')return;
+  if(S.grid==='travessa'){g.add(box(gw,.032,depth,MAT.alu,0,0,0));return;}
+  const bw=.02,c=Math.max(1,Math.round(gw/.38)),r=Math.max(1,Math.round(gh/.38));
+  for(let i=1;i<c;i++)g.add(box(bw,gh,depth,MAT.alu,-gw/2+gw*i/c,0,0));
+  for(let j=1;j<r;j++)g.add(box(gw,bw,depth,MAT.alu,0,-gh/2+gh*j/r,0));
 }
 // Folha: perfil com aba/baguete + vidro encaixado no rebaixo + gaxeta EPDM aparente
 function sash(w,h,P,opts={}){
@@ -611,7 +692,21 @@ function sash(w,h,P,opts={}){
   g.add(glassPane(w-2*sw-.002,h-2*sw-.002));
   const gw=.0028;
   g.add(rectFrame(w-2*(sw+lip)+gw*2-.001,h-2*(sw+lip)+gw*2-.001,gw,rectProfile(gw,sd-2*lz+.0016),false,MAT.rubber));
+  glassGrid(g,w-2*(sw+lip),h-2*(sw+lip),sd-2*lz+.006);
   return g;
+}
+// Folha de veneziana com palhetas inclinadas
+function louverSash(w,h,P){
+  const g=new THREE.Group(),sw=P.sw,sd=P.sd;
+  g.add(rectFrame(w,h,sw,sashProfile(sw,sd,P),P.mS,MAT.alu));
+  const iw=w-2*sw+.004,ih=h-2*sw,pitch=.03,n=Math.max(1,Math.floor(ih/pitch)),lp=[];
+  for(let i=0;i<=6;i++)lp.push([.0012+.0016*Math.sin(Math.PI*i/6),.036*i/6]);
+  for(let i=6;i>=0;i--)lp.push([-.0012+.0008*Math.sin(Math.PI*i/6),.036*i/6]);
+  const im=new THREE.InstancedMesh(profBar(iw,.036,lp,false,false,MAT.alu).geometry,MAT.alu,n);
+  im.castShadow=im.receiveShadow=true;im.frustumCulled=false;
+  const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.75),one=new THREE.Vector3(1,1,1),m=new THREE.Matrix4();
+  for(let i=0;i<n;i++){m.compose(new THREE.Vector3(0,-ih/2+pitch*(i+.5),0),q,one);im.setMatrixAt(i,m);}
+  g.add(im);return g;
 }
 function slideHandle(side){ // fecho tipo concha com alavanca
   const g=new THREE.Group();
@@ -620,53 +715,60 @@ function slideHandle(side){ // fecho tipo concha com alavanca
   const lever=capsule(.0045,.035,MAT.inox);lever.position.set(0,.045,.011*side);lever.rotation.z=.25;g.add(lever);
   return g;
 }
+function leverHandle(dir){ // maçaneta de alavanca; dir = lado para onde a alavanca aponta
+  const g=new THREE.Group();
+  const ros=cyl(.026,.01,MAT.inox);ros.rotation.x=Math.PI/2;g.add(ros);
+  const neck=cyl(.008,.03,MAT.inox);neck.rotation.x=Math.PI/2;neck.position.z=.018;g.add(neck);
+  const arm=capsule(.0085,.11,MAT.inox);arm.rotation.z=Math.PI/2;arm.position.set(dir*.062,0,.033);g.add(arm);
+  return g;
+}
+function hinge(x,y,z){const h=cyl(.0075,.09,MAT.inox,16);h.position.set(x,y,z);return h;}
 
 /* ---------- Tipologias ---------- */
-function buildCorrer(n,P,W,H,y0,mode){
+function tracksZ(k,sd){const s=sd+.008;return Array.from({length:k},(_,i)=>(i-(k-1)/2)*s);}
+function slidingFd(k,sd){return k*sd+(k-1)*.008+.008;}
+// Correr genérico: k trilhos; cada folha define largura, posição, trilho, deslocamento e fase da animação
+function buildSliding(P,W,H,y0,k,leavesFn){
   const root=new THREE.Group();root.position.set(0,y0+H/2,0);
-  const fd=2*P.sd+.016, Wi=W-2*P.fw, Hi=H-2*P.fw;
+  const fd=slidingFd(k,P.sd), Wi=W-2*P.fw, Hi=H-2*P.fw, zs=tracksZ(k,P.sd);
   root.add(rectFrame(W,H,P.fw,frameProfile(P.fw,fd,P),P.mF,MAT.alu));
-  const zB=-(P.sd/2+.004), zF=P.sd/2+.004;
-  for(const z of [zB,zF]){
-    root.add(box(Wi,P.rail,.0032,MAT.alu,0,-Hi/2+P.rail/2,z));                       // trilho inferior
-    const cap=cyl(.0022,Wi,MAT.alu,12);cap.rotation.z=Math.PI/2;cap.position.set(0,-Hi/2+P.rail,z);root.add(cap); // topo arredondado do trilho
-    root.add(box(Wi,.005,.0025,MAT.alu,0,Hi/2-.0025,z-P.sd/2-.0022));                 // guia superior
+  for(const z of zs){
+    root.add(box(Wi,P.rail,.0032,MAT.alu,0,-Hi/2+P.rail/2,z));
+    const cap=cyl(.0022,Wi,MAT.alu,12);cap.rotation.z=Math.PI/2;cap.position.set(0,-Hi/2+P.rail,z);root.add(cap);
+    root.add(box(Wi,.005,.0025,MAT.alu,0,Hi/2-.0025,z-P.sd/2-.0022));
   }
-  root.add(box(Wi,.0022,fd*.86,MAT.rubber,0,-Hi/2+.0011,0,false));                    // fundo do trilho
-  for(const sx of [-1,1]) root.add(box(.03,.005,.0012,MAT.rubber,sx*(Wi/2-.16),-H/2+P.fw*.22,fd/2+.0004,false)); // drenos
-  const sh=Hi-P.rail+.006, sy=(P.rail+.006)/2;
-  const hy=(isDoor()?(1.05-(y0+H/2)):0)-sy;
-  const sashes=[];
-  const mk=(w,x,z,hx,hside,brushX)=>{
-    const s=sash(w,sh,P);s.position.set(x,sy,z);
-    const hd=slideHandle(hside);hd.position.set(hx,clamp(hy,-sh/2+.2,sh/2-.2),hside*(P.sd/2+.008));s.add(hd);
-    if(brushX!==undefined) s.add(box(.005,sh-.03,.004,MAT.brush,brushX,0,-(P.sd/2+.002),false)); // escova de vedação no encontro
-    root.add(s);sashes.push({m:s,x0:x});return s;};
-  let update;
-  if(n===2){
-    const ov=P.sw, s=(Wi+ov)/2;
-    mk(s,-Wi/2+s/2,zB, s/2-P.sw/2,-1);
-    mk(s, Wi/2-s/2,zF,-s/2+P.sw/2, 1,-s/2+.003);
-    const d=(Wi-s)*.96;
-    update=t=>{const e=ease(t);
-      if(mode==='2moveis'){sashes[0].m.position.x=sashes[0].x0+e*d/2;sashes[1].m.position.x=sashes[1].x0-e*d/2;}
-      else {sashes[0].m.position.x=sashes[0].x0;sashes[1].m.position.x=sashes[1].x0-e*d;}};
-  } else {
-    const ov=P.sw, s=(Wi+2*ov)/4;
-    mk(s,-Wi/2+s/2,zB, s/2-P.sw/2,-1);
-    mk(s,-s/2,zF, s/2-P.sw/2,1,-s/2+.003);
-    mk(s, s/2,zF,-s/2+P.sw/2,1, s/2-.003);
-    mk(s, Wi/2-s/2,zB,-s/2+P.sw/2,-1);
-    const d=(Wi/2-s)*.96;
-    update=t=>{const e=ease(t);sashes[1].m.position.x=sashes[1].x0-e*d;sashes[2].m.position.x=sashes[2].x0+e*d;};
-  }
-  return {group:root,update,fd,
+  root.add(box(Wi,.0022,fd*.86,MAT.rubber,0,-Hi/2+.0011,0,false));
+  for(const sx of [-1,1]) root.add(box(.03,.005,.0012,MAT.rubber,sx*(Wi/2-.16),-H/2+P.fw*.22,fd/2+.0004,false));
+  const sh=Hi-P.rail+.006, sy=(P.rail+.006)/2, hy=(isDoor()?(1.05-(y0+H/2)):0)-sy;
+  const items=leavesFn(Wi,P.sw).map(L=>{
+    const s=L.louver?louverSash(L.w,sh,P):sash(L.w,sh,P);s.position.set(L.x,sy,zs[L.track]);
+    if(L.handle){const hs=L.track===k-1?1:-1,hd=slideHandle(hs);
+      hd.position.set(L.handle==='L'?-L.w/2+P.sw/2:L.w/2-P.sw/2,clamp(hy,-sh/2+.2,sh/2-.2),hs*(P.sd/2+.008));s.add(hd);}
+    if(L.brush) s.add(box(.005,sh-.03,.004,MAT.brush,L.brush==='L'?-L.w/2+.003:L.w/2-.003,0,-(P.sd/2+.002),false));
+    root.add(s);return {s,L};
+  });
+  return {group:root,fd,
+    update:t=>{for(const {s,L} of items){const p=L.ph?clamp((t-L.ph[0])/(L.ph[1]-L.ph[0])):t;s.position.x=L.x+ease(p)*(L.dx||0);}},
     detail:{t:new THREE.Vector3(-W/2+P.fw+.08,y0+P.fw+.04,0),p:new THREE.Vector3(-W/2+.62,y0+.42,.82)}};
+}
+function slideSpec(type,mode){
+  return (Wi,ov)=>{
+    if(type==='correr3'){const s=(Wi+2*ov)/3;
+      return [{w:s,x:-Wi/2+s/2,track:0,handle:'R'},{w:s,x:0,track:1,dx:-(s-ov)*.96,handle:'L',brush:'L'},{w:s,x:Wi/2-s/2,track:2,dx:-(Wi-s)*.96,handle:'L',brush:'L'}];}
+    if(type==='correr4'){const s=(Wi+2*ov)/4,d=(Wi/2-s)*.96;
+      return [{w:s,x:-Wi/2+s/2,track:0},{w:s,x:-s/2,track:1,dx:-d,handle:'R',brush:'L'},{w:s,x:s/2,track:1,dx:d,handle:'L',brush:'R'},{w:s,x:Wi/2-s/2,track:0}];}
+    const s=(Wi+ov)/2,d=(Wi-s)*.96;
+    if(type==='veneziana') // vidros nos trilhos internos, venezianas nos externos: abre a veneziana e depois o vidro
+      return [{w:s,x:-Wi/2+s/2,track:0,handle:'R'},{w:s,x:Wi/2-s/2,track:1,dx:-d,ph:[.45,1],handle:'L',brush:'L'},
+              {w:s,x:-Wi/2+s/2,track:2,louver:1},{w:s,x:Wi/2-s/2,track:3,dx:-d,ph:[0,.55],handle:'L',brush:'L',louver:1}];
+    const two=mode==='2moveis';
+    return [{w:s,x:-Wi/2+s/2,track:0,dx:two?d/2:0,handle:'R'},{w:s,x:Wi/2-s/2,track:1,dx:two?-d/2:-d,handle:'L',brush:'L'}];
+  };
 }
 
 function buildPersiana(P,W,H,y0){
   const bh=.17+P.fw*.6, H2=H-bh;
-  const win=buildCorrer(2,P,W,H2,y0,'1fixa');
+  const win=buildSliding(P,W,H2,y0,2,slideSpec('correr2','1fixa'));
   const g=new THREE.Group();g.add(win.group);
   const fd=win.fd, zc=fd/2+.03, boxD=fd+.062, zb=-boxD/2, zf=boxD/2, r=.032;
   const bp=[[zb,0],[zf-r,0]];
@@ -684,7 +786,7 @@ function buildPersiana(P,W,H,y0){
   for(let i=8;i>=0;i--){const a=sh*i/8;sp.push([-.0032+.0012*Math.sin(Math.PI*i/8),a]);}
   const slatGeo=profBar(Ws,sh,sp,false,false,MAT.alu).geometry;
   const maxN=Math.ceil(3.3/pitch)+2;
-  const slats=new THREE.InstancedMesh(slatGeo,MAT.alu,maxN);slats.castShadow=slats.receiveShadow=true;g.add(slats);
+  const slats=new THREE.InstancedMesh(slatGeo,MAT.alu,maxN);slats.castShadow=slats.receiveShadow=true;slats.frustumCulled=false;g.add(slats);
   const barH=.035, bottom=box(Ws,barH,.022,MAT.alu,0,0,zc);g.add(bottom);
   const boxBottom=y0+H2, mtx=new THREE.Matrix4();
   const curtain=p=>{
@@ -768,6 +870,112 @@ function buildPivot(P,W,H,y0){
     detail:{t:new THREE.Vector3(xL+lw-lsw-.09,y0+1.1,lsd/2+.06),p:new THREE.Vector3(xL+lw+.5,y0+1.35,.85)}};
 }
 
+const camaraoLeaves=(W,P)=>clamp(Math.round((W-2*P.fw)/.72),3,8);
+function buildCamarao(P,W,H,y0){
+  const root=new THREE.Group();root.position.set(0,y0+H/2,0);
+  const fd=P.sd*1.4+.03, Wi=W-2*P.fw, Hi=H-2*P.fw;
+  root.add(rectFrame(W,H,P.fw,frameProfile(P.fw,fd,P),P.mF,MAT.alu));
+  root.add(box(Wi,.006,.016,MAT.alu,0,Hi/2-.003,0));                       // trilho superior das roldanas
+  const n=camaraoLeaves(W,P), lw=(Wi-.004)/n, lh=Hi-.012, xL=-Wi/2+.002, sw=P.sw*1.05, sd=P.sd*1.2;
+  const leaves=[];
+  for(let i=0;i<n;i++){
+    const hg=new THREE.Group();const s=sash(lw-.003,lh,P,{sw,sd});s.position.x=lw/2;hg.add(s);
+    if(i>0) for(const yy of [-lh/2+.2,0,lh/2-.2]) hg.add(hinge(0,yy,(i%2?-1:1)*(sd/2+.006)));
+    root.add(hg);leaves.push(hg);
+  }
+  const pl=Math.min(.9,lh*.4), pux=cyl(.012,pl,MAT.inox);
+  pux.position.set(lw-sw/2-.035,isDoor()?clamp(1.05-(y0+H/2),-lh/2+pl/2+.05,lh/2-pl/2-.05):0,(n%2?-1:1)*(sd/2+.03));leaves[n-1].add(pux);
+  return {group:root,fd,
+    update:t=>{const th=ease(t)*THREE.MathUtils.degToRad(82),c=Math.cos(th),sn=Math.sin(th);
+      leaves.forEach((hg,i)=>{hg.position.set(xL+i*lw*c,0,i%2?-lw*sn:0);hg.rotation.y=i%2?-th:th;});},
+    detail:{t:V(-W/2+P.fw+.5,y0+Math.min(H*.5,1.2),0),p:V(-W/2+1.4,y0+Math.min(H*.5,1.2)+.5,1.6)}};
+}
+
+function buildGiro(P,W,H,y0,nl){
+  const root=new THREE.Group();root.position.set(0,y0+H/2,0);
+  const floor=y0===0, fd=P.sd*1.4+.03;
+  const Wi=W-2*P.fw, Hi=floor?H-P.fw:H-2*P.fw, yc=floor?-P.fw/2:0;
+  root.add(rectFrame(W,H,P.fw,frameProfile(P.fw,fd,P),P.mF,MAT.alu,floor));
+  const lw=(Wi-.006)/nl-(nl>1?.002:0), lh=Hi-(floor?.012:.008), ly=floor?(-H/2+.008+lh/2):yc;
+  const sw=P.sw*1.3, sd=P.sd*1.35, hy=isDoor()?clamp(1.05-(y0+H/2)-ly,-lh/2+.3,lh/2-.3):0;
+  const gs=[];
+  for(let k=0;k<nl;k++){
+    const dir=k===0?1:-1;                                                      // 1 = dobradiças à esquerda
+    const hg=new THREE.Group();hg.position.set(dir>0?-Wi/2+.003:Wi/2-.003,ly,0);
+    const s=sash(lw,lh,P,{sw,sd});s.position.x=dir*lw/2;hg.add(s);
+    for(const yy of [-lh/2+.18,0,lh/2-.18]) hg.add(hinge(0,yy,-(sd/2+.004)));
+    if(k===nl-1) for(const f of [1,-1]){const lv=leverHandle(-dir);lv.position.set(dir*(lw-sw/2),hy,f*sd/2);if(f<0)lv.scale.z=-1;hg.add(lv);}
+    root.add(hg);gs.push({hg,dir});
+  }
+  const hyW=y0+(isDoor()?1.05:H/2);
+  return {group:root,fd,
+    update:t=>{const th=ease(t)*THREE.MathUtils.degToRad(nl>1?84:88);for(const {hg,dir} of gs)hg.rotation.y=dir*th;},
+    detail:{t:V(W/2-P.fw-sw/2,hyW,.02),p:V(W/2+.35,hyW+.25,.75)}};
+}
+
+function buildOsci(P,W,H,y0,mode){
+  const root=new THREE.Group();root.position.set(0,y0+H/2,0);
+  const fd=P.sd*1.4+.03, Wi=W-2*P.fw, Hi=H-2*P.fw;
+  root.add(rectFrame(W,H,P.fw,frameProfile(P.fw,fd,P),P.mF,MAT.alu));
+  const lw=Wi-.006, lh=Hi-.006, sw=P.sw*1.2, sd=P.sd*1.3;
+  const hg=new THREE.Group();hg.position.set(-Wi/2+.003,-Hi/2+.003,0);         // eixo de giro (lateral)
+  const tg=new THREE.Group();hg.add(tg);                                         // eixo de oscilação (base)
+  const s=sash(lw,lh,P,{sw,sd});s.position.set(lw/2,lh/2,0);tg.add(s);
+  for(const yy of [.12,lh-.12]) hg.add(hinge(0,yy,-(sd/2+.004)));
+  const hw=new THREE.Group();hw.position.set(lw-sw/2,lh/2,-sd/2);hw.scale.z=-1;
+  const arm=leverHandle(1);hw.add(arm);tg.add(hw);
+  root.add(hg);
+  const tilt=THREE.MathUtils.degToRad(12), turn=THREE.MathUtils.degToRad(88);
+  return {group:root,fd,
+    update:t=>{const e=ease(t);
+      if(mode==='oscilar'){tg.rotation.x=-e*tilt;hg.rotation.y=0;arm.rotation.z=-Math.PI/2+Math.min(1,t*4)*Math.PI;}
+      else {tg.rotation.x=0;hg.rotation.y=e*turn;arm.rotation.z=-Math.PI/2+Math.min(1,t*4)*Math.PI/2;}},
+    detail:{t:V(W/2-P.fw-.05,y0+H/2,-.04),p:V(W/2-.35,y0+H/2+.25,-1.05)}};       // vista interna, lado da maçaneta
+}
+
+function buildBasculante(P,W,H,y0){
+  const root=new THREE.Group();root.position.set(0,y0+H/2,0);
+  const fd=P.sd+.03, Wi=W-2*P.fw, Hi=H-2*P.fw;
+  root.add(rectFrame(W,H,P.fw,frameProfile(P.fw,fd,P),P.mF,MAT.alu));
+  const n=clamp(Math.round(Hi/.42),2,6), bh=(Hi-.004)/n, bw=Wi-.008, sw=Math.max(.022,P.sw*.62), sd=P.sd*.8, blades=[];
+  for(let i=0;i<n;i++){
+    const pg=new THREE.Group();pg.position.set(0,-Hi/2+.002+bh*(i+.5),0);pg.add(sash(bw,bh-.004,P,{sw,sd}));
+    for(const sx of [-1,1]){const pin=cyl(.006,.012,MAT.inox,12);pin.rotation.z=Math.PI/2;pin.position.set(sx*(bw/2+.003),0,0);pg.add(pin);}
+    root.add(pg);blades.push(pg);
+  }
+  const rx=Wi/2+P.fw*.5, rz=-(fd/2+.004);
+  const rod=box(.012,Hi-.04,.004,MAT.inox,rx,0,rz);root.add(rod);                 // haste de acionamento
+  const lev=new THREE.Group();lev.position.set(rx,-Hi/2+.16,rz-.004);
+  const la=capsule(.007,.12,MAT.inox);la.position.y=-.06;lev.add(la);root.add(lev);
+  return {group:root,fd,
+    update:t=>{const e=ease(t);for(const b of blades)b.rotation.x=-e*THREE.MathUtils.degToRad(58);rod.position.y=-e*.03;lev.rotation.x=e*1.1;},
+    detail:{t:V(W/2-P.fw-.05,y0+H*.45,0),p:V(W/2+.55,y0+H*.3,.95)}};
+}
+
+// Painéis fixos modulados por montantes e travessas (também usado como bandeira superior)
+function buildFixo(P,W,H,y0){
+  const root=new THREE.Group();root.position.set(0,y0+H/2,0);
+  const fd=P.sd+.03, Wi=W-2*P.fw, Hi=H-2*P.fw;
+  root.add(rectFrame(W,H,P.fw,frameProfile(P.fw,fd,P),P.mF,MAT.alu));
+  const cols=Math.max(1,Math.round(Wi/1.15)), rows=Hi>2.7?2:1, mw=P.fw*.9;
+  const cw=(Wi-(cols-1)*mw)/cols, ch=(Hi-(rows-1)*mw)/rows, mp=frameProfile(mw,fd,P);
+  for(let i=1;i<cols;i++){const mu=profBar(Hi,mw,mp,0,0,MAT.alu);mu.rotation.z=Math.PI/2;mu.position.x=-Wi/2+i*(cw+mw)-mw/2;root.add(mu);}
+  for(let i=0;i<cols;i++){
+    const cx=-Wi/2+i*(cw+mw)+cw/2;
+    for(let j=1;j<rows;j++){const tr=profBar(cw,mw,mp,0,0,MAT.alu);tr.position.set(cx,-Hi/2+j*(ch+mw)-mw/2,0);root.add(tr);}
+    for(let j=0;j<rows;j++){
+      const cell=new THREE.Group();cell.position.set(cx,-Hi/2+j*(ch+mw)+ch/2,0);
+      cell.add(glassPane(cw+.012,ch+.012));
+      cell.add(rectFrame(cw,ch,.004,rectProfile(.004,.016),false,MAT.rubber));
+      cell.add(rectFrame(cw,ch,.012,rectProfile(.012,.01),false,MAT.alu).translateZ(-fd/2+.008)); // baguete interno
+      glassGrid(cell,cw,ch,.016);
+      root.add(cell);
+    }
+  }
+  return {group:root,fd,fixed:true,update:()=>{},
+    detail:{t:V(-W/2+P.fw+.06,y0+P.fw+.05,0),p:V(-W/2+.62,y0+.45,.85)}};
+}
+
 /* ---------- Sombreamento de contato (oclusão ambiente "assada") ---------- */
 const aoMats={};
 function aoMat(op,radial){const k=op+(radial?'r':'l');
@@ -837,17 +1045,34 @@ function buildEnvironment(W,H,y0,fd){
   return g;
 }
 
+const NO_BAND=['maxim','basculante','persiana','fixo','veneziana'];
+const bandAllowed=()=>S.H>=2.3&&!NO_BAND.includes(S.type);
+const bandOK=()=>S.bandeira&&bandAllowed();
 function disposeAll(){for(const g of disposables)g.dispose();disposables=[];}
 function params(){return LINES[S.line];}
 function rebuild(){
   if(rig){scene.remove(rig.group);} if(envGroup) scene.remove(envGroup);
   disposeAll();
   const P=params(), W=S.W, H=S.H, y0=sillY();
-  if(S.type==='correr2') rig=buildCorrer(2,P,W,H,y0,S.sub);
-  else if(S.type==='correr4') rig=buildCorrer(4,P,W,H,y0);
-  else if(S.type==='persiana') rig=buildPersiana(P,W,H,y0);
-  else if(S.type==='maxim') rig=buildMaxim(P,W,H,y0,S.mods);
-  else rig=buildPivot(P,W,H,y0);
+  const band=bandOK(), Hm=band?H-clamp(H-2.15,.35,1.05):H;
+  let main;
+  switch(S.type){
+    case 'correr2': main=buildSliding(P,W,Hm,y0,2,slideSpec('correr2',S.sub));break;
+    case 'correr3': main=buildSliding(P,W,Hm,y0,3,slideSpec('correr3'));break;
+    case 'correr4': main=buildSliding(P,W,Hm,y0,2,slideSpec('correr4'));break;
+    case 'veneziana': main=buildSliding(P,W,H,y0,4,slideSpec('veneziana'));break;
+    case 'persiana': main=buildPersiana(P,W,H,y0);break;
+    case 'camarao': main=buildCamarao(P,W,Hm,y0);break;
+    case 'giro': main=buildGiro(P,W,Hm,y0,S.giroLeaves);break;
+    case 'osci': main=buildOsci(P,W,Hm,y0,S.osci);break;
+    case 'maxim': main=buildMaxim(P,W,H,y0,S.mods);break;
+    case 'basculante': main=buildBasculante(P,W,H,y0);break;
+    case 'fixo': main=buildFixo(P,W,H,y0);break;
+    default: main=buildPivot(P,W,Hm,y0);
+  }
+  if(band){const b=buildFixo(P,W,H-Hm,y0+Hm),g=new THREE.Group();g.add(main.group,b.group);
+    rig={group:g,fd:Math.max(main.fd,b.fd),update:main.update,detail:main.detail,fixed:main.fixed};}
+  else rig=main;
   scene.add(rig.group);
   rig.update(openCur);
   envGroup=buildEnvironment(W,H,y0,rig.fd);scene.add(envGroup);
@@ -916,40 +1141,57 @@ const typesBox=$('#types');
 for(const k in TYPES) typesBox.append(el(`<button type="button" class="type-btn" data-type="${k}">${TYPE_ICONS[k]}<span>${TYPES[k].name}</span></button>`));
 const swatch=(attr,k,o)=>`<button type="button" class="sw" data-${attr}="${k}" title="${o.name}" aria-label="${o.name}"><i style="background:${o.css}"></i>${o.name}</button>`;
 for(const k in FINISHES){$('#finishes').append(el(swatch('finish',k,FINISHES[k])));$('#cFinish').append(el(swatch('finish',k,FINISHES[k])));}
+for(const k in HW)$('#hws').append(el(swatch('hw',k,HW[k])));
 for(const k in GLASSES){$('#glasses').append(el(swatch('glass',k,GLASSES[k])));$('#cGlass').append(el(swatch('glass',k,GLASSES[k])));}
 
 function modelName(){
-  const door=isDoor();
+  const door=isDoor(), pd=door?'Porta':'Janela'; let n;
   switch(S.type){
-    case 'correr2': return (door?'Porta':'Janela')+' de Correr 2 Folhas'+(S.sub==='1fixa'?' (1 fixa + 1 móvel)':' (2 móveis)');
-    case 'correr4': return (door?'Porta':'Janela')+' de Correr 4 Folhas';
-    case 'persiana': return (door?'Porta':'Janela')+' Integrada com Persiana';
-    case 'maxim': return 'Janela Maxim-ar '+(S.mods===2?'2 módulos':'1 módulo');
-    default: return 'Porta Pivotante';
+    case 'correr2': n=pd+' de Correr 2 Folhas'+(S.sub==='1fixa'?' (1 fixa + 1 móvel)':' (2 móveis)');break;
+    case 'correr3': n=pd+' de Correr 3 Folhas Móveis';break;
+    case 'correr4': n=pd+' de Correr 4 Folhas';break;
+    case 'veneziana': n=pd+' de Correr com Veneziana (4 folhas)';break;
+    case 'persiana': n=pd+' Integrada com Persiana';break;
+    case 'camarao': n=pd+' Camarão '+camaraoLeaves(S.W,params())+' Folhas';break;
+    case 'giro': n=pd+' de Giro '+(S.giroLeaves===2?'2 Folhas':'1 Folha');break;
+    case 'osci': n='Janela Oscilobatente';break;
+    case 'maxim': n='Janela Maxim-ar '+(S.mods===2?'2 módulos':'1 módulo');break;
+    case 'basculante': n='Janela Basculante';break;
+    case 'fixo': n='Painel Fixo Modulado (pele de vidro)';break;
+    default: n='Porta Pivotante';
   }
+  if(bandOK()) n+=' + bandeira fixa';
+  if(S.grid!=='none') n+=S.grid==='travessa'?' · com travessa':' · grade industrial';
+  return n;
 }
-function profileDepth(){const P=params();return S.type==='maxim'?P.sd+.03:S.type==='pivot'?P.sd*1.4+.03:2*P.sd+.016;}
+const isSliding=t=>['correr2','correr3','correr4','persiana','veneziana'].includes(t);
+function profileDepth(){const sd=params().sd;
+  switch(S.type){case 'correr2':case 'correr4':case 'persiana':return slidingFd(2,sd);case 'correr3':return slidingFd(3,sd);case 'veneziana':return slidingFd(4,sd);
+    case 'maxim':case 'basculante':case 'fixo':return sd+.03;default:return sd*1.4+.03;}}
 function drawSection(){
-  const P=params(), sliding=['correr2','correr4','persiana'].includes(S.type);
-  const k=1000, fd=profileDepth()*k, fw=P.fw*k, rail=P.rail*k, cx=75, yb=196;
-  const sd=(S.type==='pivot'?P.sd*1.4:P.sd)*k, sw=(S.type==='pivot'?P.sw*1.35:P.sw)*k;
-  const lam=GLASSES[S.glass].laminated;
+  const P=params(), sl=isSliding(S.type), G=GLASSES[S.glass];
+  const nT=S.type==='correr3'?3:S.type==='veneziana'?4:sl?2:1;
+  const fdm=profileDepth(), k=Math.min(1000,140/fdm), fd=fdm*k, fw=P.fw*k, rail=P.rail*k, cx=75, yb=196;
+  const heavy=['pivot','giro','camarao','osci'].includes(S.type);
+  const sd=(heavy?P.sd*1.35:P.sd)*k, sw=(heavy?P.sw*1.3:P.sw)*k;
   let o=`<rect class="s-frame" x="${cx-fd/2}" y="${yb-fw}" width="${fd}" height="${fw}" rx="1"/>`;
   o+=`<rect class="s-hollow" x="${cx-fd/2+2.2}" y="${yb-fw+2.2}" width="${fd-4.4}" height="${Math.max(2,fw-4.4)}"/>`;
-  const tracks=sliding?[-(P.sd*k/2+4),P.sd*k/2+4]:[fd/2-sd/2-4];
-  for(const z of tracks){
-    const x=cx+z, top=yb-fw-(sliding?rail:0);
-    if(sliding) o+=`<rect class="s-frame" x="${x-1.6}" y="${yb-fw-rail}" width="3.2" height="${rail}"/>`;
+  const tz=sl?tracksZ(nT,P.sd).map(z=>z*k):[fd/2-sd/2-4];
+  tz.forEach((z,i)=>{
+    const x=cx+z, top=yb-fw-(sl?rail:0);
+    if(sl) o+=`<rect class="s-frame" x="${x-1.6}" y="${yb-fw-rail}" width="3.2" height="${rail}"/>`;
     o+=`<rect class="s-frame" x="${x-sd/2}" y="${top-sw}" width="${sd}" height="${sw}" rx=".8"/>`;
     o+=`<rect class="s-hollow" x="${x-sd/2+2}" y="${top-sw+2}" width="${sd-4}" height="${Math.max(2,sw*.55)}"/>`;
     const gy=top-sw*.62;
-    if(lam){o+=`<rect class="s-glass" x="${x-5}" y="0" width="4" height="${gy}"/><rect class="s-pvb" x="${x-1}" y="0" width="2" height="${gy}"/><rect class="s-glass" x="${x+1}" y="0" width="4" height="${gy}"/>`;}
+    if(S.type==='veneziana'&&i>=2){for(let yy=gy-4;yy>10;yy-=10)o+=`<path class="s-louver" d="M${x-sd/2+2} ${yy} L${x+sd/2-2} ${yy-8}"/>`;return;}
+    if(G.laminated) o+=`<rect class="s-glass" x="${x-5}" y="0" width="4" height="${gy}"/><rect class="s-pvb" x="${x-1}" y="0" width="2" height="${gy}"/><rect class="s-glass" x="${x+1}" y="0" width="4" height="${gy}"/>`;
+    else if(G.insulated) o+=`<rect class="s-glass" x="${x-11}" y="0" width="5" height="${gy}"/><rect class="s-glass" x="${x+6}" y="0" width="5" height="${gy}"/><rect class="s-spacer" x="${x-6}" y="${gy-16}" width="12" height="10"/>`;
     else o+=`<rect class="s-glass" x="${x-3.5}" y="0" width="7" height="${gy}"/>`;
-    const gw=lam?5:3.5;
+    const gw=G.insulated?11:G.laminated?5:3.5;
     o+=`<rect class="s-gasket" x="${x-gw-2.4}" y="${top-sw-6}" width="2.4" height="9"/><rect class="s-gasket" x="${x+gw}" y="${top-sw-6}" width="2.4" height="9"/>`;
-  }
+  });
   $('#iSvg').innerHTML=o;
-  $('#iCap').innerHTML=`<b>Corte ${sliding?'no trilho':'na folha'}</b>Marco ${Math.round(fw)} × ${Math.round(fd)} mm<br>${GLASSES[S.glass].spec}`;
+  $('#iCap').innerHTML=`<b>Corte ${sl?'no trilho':'na folha'}</b>Marco ${Math.round(P.fw*1000)} × ${Math.round(fdm*1000)} mm<br>${G.spec}`;
 }
 function suggestLine(){
   const P=params();if(S.W<=P.maxW&&S.H<=P.maxH)return null;
@@ -968,6 +1210,17 @@ function syncUI(){
   document.querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===S.quality));
   document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.light===S.light));
   $('#subCorrer').hidden=S.type!=='correr2'; $('#subMaxim').hidden=S.type!=='maxim';
+  $('#subGiro').hidden=S.type!=='giro'; $('#subOsci').hidden=S.type!=='osci';
+  $('#typeDesc').textContent=TYPES[S.type].desc;
+  document.querySelectorAll('[data-giro]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.giro===S.giroLeaves));
+  document.querySelectorAll('[data-osci]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.osci===S.osci));
+  document.querySelectorAll('[data-grid]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.grid===S.grid));
+  document.querySelectorAll('[data-hw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hw===S.hw));
+  $('#hwName').textContent=HW[S.hw].name;
+  const ba=bandAllowed();$('#inBand').disabled=!ba;$('#inBand').checked=bandOK();
+  $('#bandNote').textContent=ba?'Painel fixo acima da porta, separado por travessa.':(NO_BAND.includes(S.type)?'Bandeira não se aplica a este modelo.':'Disponível com altura a partir de 2,30 m.');
+  const wg=$('#warnGlass'), ins=GLASSES[S.glass].insulated&&['l25','suprema'].includes(S.line);
+  wg.hidden=!ins; if(ins) wg.textContent='O vidro insulado costuma exigir perfis com rebaixo maior. Para este vidro, considere Linha 30, Gold ou Linha 42.';
   $('#lineName').textContent=P.name; $('#typeName').textContent=TYPES[S.type].name;
   $('#finName').textContent=FINISHES[S.finish].name; $('#glsName').textContent=GLASSES[S.glass].name;
   $('#inW').value=S.W; $('#inH').value=S.H; $('#oW').textContent=fmt(S.W); $('#oH').textContent=fmt(S.H);
@@ -977,22 +1230,28 @@ function syncUI(){
   w.hidden=!sug; if(sug) w.textContent=`Vão acima do indicado para a ${P.name}. Para mais rigidez e segurança, considere a ${sug}.`;
   $('#inCotas').checked=S.cotas;
   $('#iName').textContent=P.name; $('#iTag').textContent=P.tag;
-  $('#iSpecs').innerHTML=`<dt>Face do marco</dt><dd>${mm(P.fw)}</dd><dt>Profundidade</dt><dd>${mm(profileDepth())}</dd><dt>Perfil da folha</dt><dd>${mm(P.sw)} × ${mm(P.sd)}</dd><dt>Trilho</dt><dd>${S.type.startsWith('correr')||S.type==='persiana'?mm(P.rail):'—'}</dd><dt>Cortes</dt><dd>marco ${P.mF?'45°':'90°'} · folha ${P.mS?'45°':'90°'}</dd>`;
-  $('#iUso').innerHTML=`${P.desc} <strong>Indicação:</strong> ${P.uso}`;
+  $('#iSpecs').innerHTML=`<dt>Face do marco</dt><dd>${mm(P.fw)}</dd><dt>Profundidade</dt><dd>${mm(profileDepth())}</dd><dt>Perfil da folha</dt><dd>${mm(P.sw)} × ${mm(P.sd)}</dd><dt>Trilho</dt><dd>${isSliding(S.type)?mm(P.rail):'—'}</dd><dt>Cortes</dt><dd>marco ${P.mF?'45°':'90°'} · folha ${P.mS?'45°':'90°'}</dd>`;
+  $('#iUso').innerHTML=`${P.desc} <strong>Indicação:</strong> ${P.uso}<br><strong>${TYPES[S.type].name}:</strong> ${TYPES[S.type].desc}`;
   drawSection();
   syncOpen();
 }
 function syncOpen(){
   $('#inOpen').value=Math.round(S.open*100);$('#openTxt').textContent=Math.round(S.open*100)+'%';
-  document.querySelectorAll('[data-action="toggle-open"]').forEach(b=>b.textContent=S.open>.5?'Fechar':'Abrir');
+  const fixed=rig&&rig.fixed;
+  document.querySelectorAll('[data-action="toggle-open"]').forEach(b=>{b.textContent=fixed?'Fixo':(S.open>.5?'Fechar':'Abrir');b.disabled=!!fixed;});
+  $('#inOpen').disabled=!!fixed; if(fixed)$('#openTxt').textContent='Painel fixo';
 }
 
 let dirty=false;const markDirty=()=>{dirty=true;};
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.line){S.line=b.dataset.line;markDirty();}
-  else if(b.dataset.type){if(S.type!==b.dataset.type){S.type=b.dataset.type;const d=TYPES[S.type].def;S.W=d.W;S.H=d.H;if(S.type==='maxim'&&S.mods===2)S.W=2.0;S.open=0;openCur=0;markDirty();pendingView='persp';}}
+  else if(b.dataset.type){if(S.type!==b.dataset.type){S.type=b.dataset.type;const d=TYPES[S.type].def;S.W=d.W;S.H=d.H;if(S.type==='maxim'&&S.mods===2)S.W=2.0;if(S.type==='giro'&&S.giroLeaves===1)S.W=1.0;S.open=0;openCur=0;markDirty();pendingView='persp';}}
   else if(b.dataset.sub){S.sub=b.dataset.sub;markDirty();}
+  else if(b.dataset.giro){S.giroLeaves=+b.dataset.giro;if(S.giroLeaves===1&&S.W>1.3)S.W=1.0;if(S.giroLeaves===2&&S.W<1.2)S.W=1.6;markDirty();}
+  else if(b.dataset.osci){S.osci=b.dataset.osci;markDirty();}
+  else if(b.dataset.grid){S.grid=b.dataset.grid;markDirty();}
+  else if(b.dataset.hw){S.hw=b.dataset.hw;applyHw();syncUI();}
   else if(b.dataset.mods){S.mods=+b.dataset.mods;if(S.mods===2&&S.W<1.6)S.W=2.0;markDirty();}
   else if(b.dataset.finish){S.finish=b.dataset.finish;applyFinish();syncUI();}
   else if(b.dataset.glass){S.glass=b.dataset.glass;markDirty();}
@@ -1007,6 +1266,7 @@ let pendingView=null, dimTimer=0;
 const onDim=()=>{S.W=+$('#inW').value;S.H=+$('#inH').value;markDirty();clearTimeout(dimTimer);dimTimer=setTimeout(()=>{pendingView='recenter';},250);};
 $('#inW').addEventListener('input',onDim);$('#inH').addEventListener('input',onDim);
 $('#inOpen').addEventListener('input',e=>{S.open=e.target.value/100;syncOpen();});
+$('#inBand').addEventListener('change',e=>{S.bandeira=e.target.checked;markDirty();});
 $('#inCotas').addEventListener('change',e=>{S.cotas=e.target.checked;if(cotaGroup)cotaGroup.visible=S.cotas;});
 const infoEl=$('#info'), infoBtn=$('#infoToggle');
 function setInfo(collapsed){infoEl.classList.toggle('collapsed',collapsed);infoBtn.textContent=collapsed?'Perfil técnico':'Ocultar';infoBtn.setAttribute('aria-expanded',!collapsed);}
@@ -1045,7 +1305,7 @@ function capture(){
       g.fillStyle='rgba(255,255,255,.94)';roundRect(g,p.x*dpr-tw/2,p.y*dpr-11*dpr,tw,22*dpr,4*dpr);g.fill();g.fillStyle='#1b2225';g.fillText(t,p.x*dpr,p.y*dpr+.5);}
   }
   const s=Math.max(dpr,Math.min(w,h)/560);
-  const rows=[['Linha',params().name],['Modelo',modelName()],['Medidas',`${S.W.toFixed(2).replace('.',',')} × ${S.H.toFixed(2).replace('.',',')} m (L × A)`],['Cor',FINISHES[S.finish].name],['Vidro',GLASSES[S.glass].spec]];
+  const rows=[['Linha',params().name],['Modelo',modelName()],['Medidas',`${S.W.toFixed(2).replace('.',',')} × ${S.H.toFixed(2).replace('.',',')} m (L × A)`],['Cor',FINISHES[S.finish].name],['Vidro',GLASSES[S.glass].spec],['Ferragens',HW[S.hw].name]];
   g.textAlign='left';g.textBaseline='alphabetic';
   g.font=`500 ${11*s}px "IBM Plex Sans", sans-serif`;
   let vw=0;for(const r of rows){vw=Math.max(vw,g.measureText(r[1]).width);}
@@ -1097,13 +1357,14 @@ new ResizeObserver(resize).observe(stage);resize();
 applyQuality(S.quality);
 setLight(S.light);
 applyFinish();
+applyHw();
 rebuild();
 {const p=viewPose('persp');camera.position.copy(p.p);controls.target.copy(p.t);}
 
 let last=performance.now();
 function tick(now){
   requestAnimationFrame(tick);
-  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const dt=Math.min(.12,(now-last)/1000);last=now;
   if(dirty){dirty=false;rebuild();}
   if(pendingView){const v=pendingView;pendingView=null;if(v==='recenter')recenter();else setView(v);}
   if(openCur!==S.open){const step=dt*.75;openCur=Math.abs(S.open-openCur)<=step?S.open:openCur+Math.sign(S.open-openCur)*step;rig.update(openCur);}
@@ -1114,7 +1375,7 @@ function tick(now){
 }
 controls.addEventListener('start',()=>{tween=null;});
 requestAnimationFrame(tick);
-window.__showroom={S,setView,rebuild:markDirty,capture};
+window.__showroom={S,setView,rebuild:markDirty,capture,get rig(){return rig;},get openCur(){return openCur;}};
 })();
 </script>
 </body>
