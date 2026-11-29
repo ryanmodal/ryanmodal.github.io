@@ -147,7 +147,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0}
 .foot p{margin:0}
 
 /* ---------- Modo Cliente ---------- */
-#clientBar{display:none;position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 12px;gap:14px;align-items:center;max-width:calc(100% - 24px);overflow-x:auto}
+#clientBar{display:none;position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 12px;gap:10px 14px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 24px)}
 #clientBar .cgroup{display:flex;gap:6px;align-items:center}
 #clientBar .cgroup>span{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 #clientBar .sw i{width:30px;height:30px}
@@ -224,6 +224,7 @@ body.client #info .collapsible{display:none}
       <div class="cgroup"><span>Vidro</span><div class="cgroup" id="cGlass"></div></div>
       <div class="sep"></div>
       <button class="btn primary" type="button" data-action="toggle-open">Abrir</button>
+      <button class="btn" type="button" data-action="cycle-light" id="cycleLight">Luz: Dia</button>
       <button class="btn" type="button" data-action="tour" data-short="1" aria-pressed="false">Tour</button>
       <button class="btn" type="button" data-action="capture" title="Capturar proposta">Capturar</button>
       <button class="btn" type="button" data-action="client">Sair</button>
@@ -328,12 +329,16 @@ body.client #info .collapsible{display:none}
       <div class="seg" role="group" aria-label="Iluminação">
         <button type="button" data-light="dia">Luz do dia</button>
         <button type="button" data-light="tarde">Entardecer</button>
+        <button type="button" data-light="noite">Noite</button>
       </div>
       <div class="seg" role="group" aria-label="Qualidade de renderização">
         <button type="button" data-q="ultra">Ultra</button>
         <button type="button" data-q="alta">Alta</button>
         <button type="button" data-q="leve">Leve</button>
       </div>
+      <label class="switch" for="inFoliage">Sombra de vegetação animada <input id="inFoliage" type="checkbox" checked></label>
+      <label class="switch" for="inDof">Foco cinematográfico no Detalhe e no Corte 3D <input id="inDof" type="checkbox" checked></label>
+      <label class="switch" for="inRefl">Reflexo no porcelanato (Ultra) <input id="inRefl" type="checkbox" checked></label>
       <p class="note">Ultra usa supersampling e sombras de alta definição. Em celulares ou computadores mais simples, prefira Alta ou Leve.</p>
     </div>
 
@@ -382,6 +387,9 @@ body.client #info .collapsible{display:none}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/SSAOPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/BokehShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/BokehPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Reflector.js"></script>
 <script>
 (function(){
 'use strict';
@@ -480,7 +488,7 @@ const GLASSES = {
   laminado:{name:'Laminado Acústico',spec:'Laminado 4+4 mm, PVB acústico',css:'linear-gradient(135deg,#eef6f3 0 45%,#f5efdc 45% 55%,#d2e6e2 55%)',laminated:true}
 };
 
-const S = {line:'suprema',type:'correr2',sub:'1fixa',mods:1,W:2.0,H:1.4,finish:'preto',glass:'incolor',open:0,cotas:true,cotasFull:false,notes:false,speed:1,giroLeaves:2,osci:'oscilar',bandeira:false,grid:'none',hw:'inox',light:'dia',quality:(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||window.innerWidth<860?'alta':'ultra'};
+const S = {line:'suprema',type:'correr2',sub:'1fixa',mods:1,W:2.0,H:1.4,finish:'preto',glass:'incolor',open:0,cotas:true,foliage:true,dof:true,refl:true,cotasFull:false,notes:false,speed:1,giroLeaves:2,osci:'oscilar',bandeira:false,grid:'none',hw:'inox',light:'dia',quality:(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||window.innerWidth<860?'alta':'ultra'};
 let openCur = 0;
 
 /* ================= Utilidades ================= */
@@ -561,9 +569,12 @@ const LIGHTS = {
   dia:{sky:['#86acc8','#cddbe4','#eef1ef','rgba(255,255,255,.34)'],sun:0xfff0dc,sunI:1.9,hemi:[0xe3edf3,0x8e877c,.3],dir:[5,8,7],exp:.86,inI:.35,lamp:0,
        env:{top:[.50,.65,.82],hz:[.92,.94,.95],gr:[.40,.39,.36],sun:7,bld:.62}},
   tarde:{sky:['#4f6f98','#d9a985','#f4cfa4','rgba(255,212,178,.3)'],sun:0xffae66,sunI:2.4,hemi:[0xe8c9b0,0x5e5248,.22],dir:[-6,3.1,6.5],exp:.95,inI:1.3,lamp:2.2,
-       env:{top:[.30,.40,.62],hz:[1.0,.72,.50],gr:[.30,.26,.23],sun:10,bld:.42}}
+       env:{top:[.30,.40,.62],hz:[1.0,.72,.50],gr:[.30,.26,.23],sun:10,bld:.42}},
+  noite:{sky:['#03070f','#0a1528','#1a2740','rgba(150,170,210,.06)',1],sun:0xa9bfff,sunI:.22,hemi:[0x2a3a58,0x07080b,.14],dir:[-4,9,5],exp:1.12,inI:3.2,lamp:4,night:true,
+       env:{top:[.008,.012,.026],hz:[.05,.06,.09],gr:[.012,.012,.015],sun:.5,bld:.06}}
 };
 function skyTex(c){return canvasTex(1024,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,c[0]);gr.addColorStop(.58,c[1]);gr.addColorStop(1,c[2]);g.fillStyle=gr;g.fillRect(0,0,w,h);
+  if(c[4]){const rs=rng(91);for(let i=0;i<900;i++){const y=rs()*h*.62,a=(1-y/(h*.62))*(.35+rs()*.65);g.fillStyle=`rgba(255,255,255,${a})`;const s=rs()<.05?2:1;g.fillRect(rs()*w,y,s,s);}}
   const r=rng(77);for(let i=0;i<46;i++){const cx=r()*w,cy=h*(.06+r()*.36),rw=60+r()*170,rh=rw*(.18+r()*.14);for(let k=0;k<6;k++){const x=cx+(r()-.5)*rw,y=cy+(r()-.5)*rh*.6,rr=rh*(.6+r()*.8);
     const cg=g.createRadialGradient(x,y,0,x,y,rr);cg.addColorStop(0,c[3]);cg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=cg;g.fillRect(x-rr,y-rr,rr*2,rr*2);}}});}
 // Ambiente HDR procedural: céu, sol, chão e silhuetas de prédios/árvores para reflexos realistas no vidro e no metal
@@ -582,7 +593,9 @@ function buildEnvMap(L){
   const sunM=new THREE.Mesh(sunGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(e.sun,e.sun*.92,e.sun*.8)}));sunM.position.copy(d).multiplyScalar(34);env.add(sunM);
   const r=rng(42), bGeo=new THREE.BoxGeometry(1,1,1), tGeo=new THREE.IcosahedronGeometry(1,1);trash.push(bGeo,tGeo);
   for(let i=0;i<34;i++){const a=r()*Math.PI*2,R=24+r()*8,h=3+r()*13,w=3+r()*6,k=e.bld*(.55+r()*.5);
-    const m=new THREE.Mesh(bGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(k,k*.98,k*.94)}));m.scale.set(w,h,w);m.position.set(Math.cos(a)*R,h/2-1.5,Math.sin(a)*R);m.lookAt(0,h/2-1.5,0);env.add(m);}
+    const m=new THREE.Mesh(bGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(k,k*.98,k*.94)}));m.scale.set(w,h,w);m.position.set(Math.cos(a)*R,h/2-1.5,Math.sin(a)*R);m.lookAt(0,h/2-1.5,0);env.add(m);
+    if(L.night)for(let j=0;j<8;j++){if(r()<.45)continue;const wl=new THREE.Mesh(bGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,1.6,.8)}));
+      wl.scale.set(.7,.5,.1);wl.position.copy(m.position).multiplyScalar(.97);wl.position.y=-1+(j%4)*1.6+r()*.4;wl.position.x+=(r()-.5)*w*.6;wl.lookAt(0,wl.position.y,0);env.add(wl);}}
   for(let i=0;i<26;i++){const a=r()*Math.PI*2,R=15+r()*6,s=1.4+r()*1.6,k=.6+r()*.3;
     const m=new THREE.Mesh(tGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(.16*k,.26*k,.15*k)}));m.scale.set(s,s*1.3,s);m.position.set(Math.cos(a)*R,s*.9-1,Math.sin(a)*R);env.add(m);}
   const pm=new THREE.PMREMGenerator(renderer);
@@ -604,6 +617,9 @@ function setLight(mode){
   sun.position.copy(sun.target.position).add(new THREE.Vector3(...L.dir).normalize().multiplyScalar(25));
   hemi.color.setHex(L.hemi[0]);hemi.groundColor.setHex(L.hemi[1]);hemi.intensity=L.hemi[2];
   renderer.toneMappingExposure=L.exp;inLight.intensity=L.inI;
+  upL.forEach(u=>u.intensity=L.night?2.6:0);
+  if(MAT.lens){MAT.lens.emissiveIntensity=L.night?3:0;MAT.led.emissiveIntensity=L.night?2.4:0;}
+  if(typeof placeFoliage==='function')placeFoliage();
   if(lampMat)lampMat.emissiveIntensity=L.lamp;
   if(bounds)fitShadow();
 }
@@ -611,6 +627,7 @@ function setLight(mode){
 function fitShadow(){
   const {x0,x1,y1}=bounds,pts=[];
   for(const x of [x0-3.4,x1+3]) for(const y of [0,Math.max(4.1,y1+.4)]) for(const z of [-4.6,.7]) pts.push(new THREE.Vector3(x,y,z));
+  if(typeof foliage!=='undefined'&&foliage.visible)foliage.children.forEach(m=>{for(const dx of [-1.4,1.4])for(const dy of [-1.2,1.2])pts.push(m.userData.base.clone().add(new THREE.Vector3(dx,dy,0)));});
   const cam=sun.shadow.camera;cam.position.copy(sun.position);cam.lookAt(sun.target.position);cam.updateMatrixWorld(true);
   const a=[1e9,-1e9,1e9,-1e9,1e9,-1e9];
   for(const p of pts){p.applyMatrix4(cam.matrixWorldInverse);a[0]=Math.min(a[0],p.x);a[1]=Math.max(a[1],p.x);a[2]=Math.min(a[2],p.y);a[3]=Math.max(a[3],p.y);a[4]=Math.min(a[4],p.z);a[5]=Math.max(a[5],p.z);}
@@ -618,7 +635,7 @@ function fitShadow(){
 }
 
 /* ---------- Pós-processamento (Ultra/Alta): SSAO em tempo real + bloom + tone mapping HDR ---------- */
-let composer=null, ssaoPass=null, bloomPass=null, outPass=null;
+let composer=null, ssaoPass=null, bloomPass=null, outPass=null, bokehPass=null;
 let postOK=!!(THREE.EffectComposer&&THREE.SSAOPass&&THREE.UnrealBloomPass&&THREE.ShaderPass&&THREE.SimplexNoise&&renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float'));
 const OutputShader={
   uniforms:{tDiffuse:{value:null},exposure:{value:1},sat:{value:1.05},contrast:{value:1.04}},
@@ -639,12 +656,20 @@ function setupPost(){
     const sz=renderer.getSize(new THREE.Vector2());
     composer=new THREE.EffectComposer(renderer,new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType}));
     ssaoPass=new THREE.SSAOPass(scene,camera,sz.x,sz.y);
-    ssaoPass.kernelRadius=.06;ssaoPass.minDistance=.00002;ssaoPass.maxDistance=.004;
+    ssaoPass.kernelRadius=.032;ssaoPass.minDistance=.00002;ssaoPass.maxDistance=.0018;
+    ssaoPass.ssaoMaterial.fragmentShader=ssaoPass.ssaoMaterial.fragmentShader.replace('vec3( 1.0 - occlusion )','vec3( 1.0 - occlusion * 0.62 )');ssaoPass.ssaoMaterial.needsUpdate=true;
     ssaoPass.beautyRenderTarget.dispose();                                           // beleza em HDR com MSAA 4x
     ssaoPass.beautyRenderTarget=new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,samples:4});
     const ov=ssaoPass.overrideVisibility.bind(ssaoPass);
     ssaoPass.overrideVisibility=function(){ov();scene.traverse(o=>{if(o.isMesh&&o.visible){const m=o.material;if(!Array.isArray(m)&&(m.transparent||m.transmission>0))o.visible=false;}});};
     composer.addPass(ssaoPass);
+    if(THREE.BokehPass){
+      bokehPass=new THREE.BokehPass(scene,camera,{focus:1,aperture:.02,maxblur:.009,width:sz.x,height:sz.y});
+      bokehPass.needsSwap=true;bokehPass.enabled=false;                                  // nesta versão o passe não troca os buffers sozinho
+      const br=bokehPass.render.bind(bokehPass);
+      bokehPass.render=function(...a){const hid=[];scene.traverse(o=>{if(o.isMesh&&o.visible){const m=o.material;if(!Array.isArray(m)&&(m.transparent||m.transmission>0)){o.visible=false;hid.push(o);}}});br(...a);hid.forEach(o=>o.visible=true);};
+      composer.addPass(bokehPass);
+    }
     bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(sz.x,sz.y),.2,.55,1.05);composer.addPass(bloomPass);
     outPass=new THREE.ShaderPass(OutputShader);composer.addPass(outPass);
     composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(sz.x,sz.y);
@@ -653,7 +678,7 @@ function setupPost(){
 function teardownPost(){
   if(!composer)return;
   try{composer.renderTarget1.dispose();composer.renderTarget2.dispose();ssaoPass.dispose&&ssaoPass.dispose();bloomPass.dispose&&bloomPass.dispose();}catch(_){}
-  composer=ssaoPass=bloomPass=outPass=null;
+  composer=ssaoPass=bloomPass=outPass=bokehPass=null;teardownReflector();
 }
 function renderFrame(){
   if(composer){
@@ -662,10 +687,63 @@ function renderFrame(){
     if(u.cameraInverseProjectionMatrix)u.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);
     u.cameraNear.value=camera.near;u.cameraFar.value=camera.far;
     outPass.uniforms.exposure.value=renderer.toneMappingExposure;
+    if(bokehPass){const on=S.dof&&(curView==='detail'||curView==='corte');bokehPass.enabled=on;
+      if(on)bokehPass.uniforms.focus.value=camera.position.distanceTo(controls.target);}
     try{composer.render();return;}catch(err){console.warn('Pós-processamento desativado:',err);teardownPost();postOK=false;}
   }
   renderer.render(scene,camera);
 }
+
+/* ---------- Iluminação noturna da fachada ---------- */
+const upL=[0,1].map(()=>{const s=new THREE.SpotLight(0xffd2a0,0,6.5,.5,.85,1.3);s.castShadow=false;scene.add(s,s.target);return s;});
+function placeUplights(W){upL.forEach((s,i)=>{const x=(i?1:-1)*(W/2+.7);s.position.set(x,.06,.3);s.target.position.set(x,3.6,.08);s.target.updateMatrixWorld();});}
+
+/* ---------- Sombra de vegetação animada (só projeta sombra, não aparece na câmera) ---------- */
+const leafTex=canvasTex(512,512,(g,w,h)=>{
+  g.clearRect(0,0,w,h);const r=rng(61);g.fillStyle='#fff';g.strokeStyle='#fff';
+  for(let b=0;b<9;b++){g.lineWidth=3+r()*5;g.beginPath();let x=r()*w,y=h;g.moveTo(x,y);for(let k=0;k<5;k++){x+=(r()-.5)*120;y-=60+r()*60;g.lineTo(x,y);}g.stroke();}
+  for(let i=0;i<48;i++){const cx=r()*w,cy=r()*h*.85,n=10+r()*18;
+    for(let k=0;k<n;k++){const a=r()*Math.PI*2,d=r()*58;g.save();g.translate(cx+Math.cos(a)*d,cy+Math.sin(a)*d);g.rotate(r()*Math.PI);g.beginPath();g.ellipse(0,0,7+r()*8,3+r()*3.5,0,0,Math.PI*2);g.fill();g.restore();}}
+},{srgb:false,clampEdge:true});
+const foliage=new THREE.Group();scene.add(foliage);
+{
+  const mat=new THREE.MeshBasicMaterial({alphaMap:leafTex,alphaTest:.5,transparent:true,colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
+  const dmat=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,alphaMap:leafTex,alphaTest:.5,side:THREE.DoubleSide});
+  for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.8),mat);m.customDepthMaterial=dmat;m.castShadow=true;m.receiveShadow=false;m.userData={base:new THREE.Vector3(),rz:i*1.7};foliage.add(m);}
+}
+function placeFoliage(){
+  if(!bounds)return;
+  const d=new THREE.Vector3(...LIGHTS[S.light].dir).normalize(),W=S.W,y1=bounds.y1;
+  const anchors=[[-W/2-1.35,Math.max(3.0,y1+.55)],[W/2+1.25,Math.max(3.15,y1+.7)],[.2,Math.min(4.3,y1+1.55)]];
+  foliage.children.forEach((m,i)=>{const a=anchors[i];m.userData.base.set(a[0],a[1],.1).addScaledVector(d,2.1);m.position.copy(m.userData.base);m.lookAt(m.position.clone().add(d));m.rotateZ(m.userData.rz);m.userData.q=m.quaternion.clone();});
+  foliage.visible=S.foliage&&!LIGHTS[S.light].night;
+}
+function swayFoliage(now){
+  if(!foliage.visible)return;const t=now/1000;
+  foliage.children.forEach((m,i)=>{m.position.copy(m.userData.base);m.position.x+=Math.sin(t*.9+i*2.1)*.035;m.position.y+=Math.cos(t*.7+i)*.025;
+    m.quaternion.copy(m.userData.q);m.rotateZ(Math.sin(t*.55+i*1.3)*.035);});
+}
+
+/* ---------- Reflexo planar no porcelanato (Ultra) ---------- */
+let floorRefl=null;
+function setupReflector(){
+  if(floorRefl||!THREE.Reflector||!composer||S.quality!=='ultra'||!S.refl)return;
+  try{
+    const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
+    const shader={uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},opacity:{value:.13}},
+      vertexShader:THREE.Reflector.ReflectorShader.vertexShader,
+      fragmentShader:'uniform vec3 color;uniform sampler2D tDiffuse;uniform float opacity;varying vec4 vUv;void main(){vec4 b=texture2DProj(tDiffuse,vUv);gl_FragColor=vec4(b.rgb,opacity);}'};
+    floorRefl=new THREE.Reflector(new THREE.PlaneGeometry(30,8),{shader,textureWidth:Math.round(sz.x*.6),textureHeight:Math.round(sz.y*.6),clipBias:.003,multisample:0});
+    floorRefl.material.transparent=true;floorRefl.material.depthWrite=false;
+    floorRefl.rotation.x=-Math.PI/2;floorRefl.position.set(0,.0012,4.1);floorRefl.renderOrder=-1;
+    const ob=floorRefl.onBeforeRender;
+    floorRefl.onBeforeRender=function(...a){ // não reflete cotas nem a folhagem invisível
+      const cv=cotaGroup&&cotaGroup.visible,fv=freeLine&&freeLine.visible;if(cotaGroup)cotaGroup.visible=false;if(freeLine)freeLine.visible=false;
+      ob.apply(this,a);if(cotaGroup)cotaGroup.visible=cv;if(freeLine)freeLine.visible=fv;};
+    scene.add(floorRefl);
+  }catch(err){console.warn('Reflexo indisponível:',err);floorRefl=null;}
+}
+function teardownReflector(){if(!floorRefl)return;scene.remove(floorRefl);try{floorRefl.dispose();}catch(_){}floorRefl=null;}
 
 /* ---------- Qualidade de renderização ---------- */
 const QUALITY = {ultra:{pr:2,sm:4096},alta:{pr:1.5,sm:2048},leve:{pr:1,sm:1024}};
@@ -674,6 +752,7 @@ function applyQuality(q){
   renderer.setPixelRatio(q==='leve'?1:Math.min(Q.pr,Math.max(1.25,window.devicePixelRatio||1)*(q==='ultra'?1.6:1)));
   if(sun.shadow.mapSize.x!==Q.sm){sun.shadow.mapSize.set(Q.sm,Q.sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   if(q==='leve')teardownPost();else setupPost();
+  if(q==='ultra')setupReflector();else teardownReflector();
   if(typeof resize==='function')resize();
 }
 
@@ -696,6 +775,8 @@ const MAT = {
   lamp: new THREE.MeshStandardMaterial({color:0xfff3e0,emissive:0xffc98a,emissiveIntensity:0,roughness:.6})
 };
 MAT.spacer=new THREE.MeshStandardMaterial({color:0x9aa0a6,metalness:.8,roughness:.4});
+MAT.lens=new THREE.MeshStandardMaterial({color:0xfff1d6,emissive:0xffd9a6,emissiveIntensity:0,roughness:.3});
+MAT.led=new THREE.MeshStandardMaterial({color:0xf5efe6,emissive:0xffe2b8,emissiveIntensity:0,roughness:.5});
 MAT.plastic=new THREE.MeshStandardMaterial({color:0xf3f2ee,roughness:.45,metalness:0});
 MAT.cut=new THREE.MeshPhysicalMaterial({color:0xd3d6d9,metalness:1,roughness:.3,envMapIntensity:1.2});
 MAT.seam=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.42,depthWrite:false});
@@ -1288,7 +1369,10 @@ function buildEnvironment(W,H,y0,fd){
   s.holes.push(hole);
   const wg=track(new THREE.ExtrudeGeometry(s,{depth:T,bevelEnabled:false}));wg.translate(0,0,-T/2);
   const wall=new THREE.Mesh(wg,MAT.wall);wall.castShadow=wall.receiveShadow=true;g.add(wall);
-  g.add(box(WW+.04,.05,T+.05,MAT.stone,0,WH+.025,.005));                               // rufo / pingadeira do topo
+  g.add(box(WW+.04,.05,T+.05,MAT.stone,0,WH+.025,.005));
+  g.add(box(WW,.01,.012,MAT.led,0,WH-.006,T/2+.016,false));                                   // fita de LED sob o rufo
+  for(const sx of [-1,1]){const fx=sx*(W/2+.7);const b0=cyl(.045,.035,MAT.inox,24);b0.position.set(fx,.0175,.3);g.add(b0);  // embutidos de piso (uplight)
+    const ln=cyl(.034,.004,MAT.lens,24);ln.position.set(fx,.037,.3);g.add(ln);}                               // rufo / pingadeira do topo
   if(y0>0){ // peitoril em pedra com pingadeira
     const sp=[[-T/2,0],[T/2+.056,0],[T/2+.06,.004],[T/2+.06,.03],[T/2+.034,.03],[T/2+.034,.025],[T/2+.028,.025],[T/2+.028,.03],[-T/2,.03]];
     const sill=profBar(W+.12,.03,sp,false,false,MAT.stone);sill.position.set(0,y0-.013,0);g.add(sill);
@@ -1528,6 +1612,7 @@ function rebuild(){
     for(const n of all)if(n.o)addCallout(n.p,n.t,n.o,'notes');
   }
   bounds={x0:-W/2,x1:W/2,y0,y1:y0+H};
+  placeUplights(W);placeFoliage();
   fitShadow();
   buildCotas();
   syncUI();
@@ -1684,8 +1769,10 @@ function syncUI(){
   document.querySelectorAll('[data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===S.sub));
   document.querySelectorAll('[data-mods]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mods===S.mods));
   document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===S.speed));
+  $('#inRefl').disabled=S.quality!=='ultra'||!postOK;
   document.querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===S.quality));
   document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.light===S.light));
+  $('#cycleLight').textContent='Luz: '+({dia:'Dia',tarde:'Entardecer',noite:'Noite'})[S.light];
   $('#subCorrer').hidden=S.type!=='correr2'; $('#subMaxim').hidden=S.type!=='maxim';
   $('#subGiro').hidden=S.type!=='giro'; $('#subOsci').hidden=S.type!=='osci';
   $('#typeDesc').textContent=TYPES[S.type].desc;
@@ -1744,6 +1831,7 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-notes')){S.notes=!S.notes;b.setAttribute('aria-pressed',S.notes);}
   else if(b.dataset.speed){S.speed=+b.dataset.speed;syncUI();}
   else if(b.dataset.action==='tour'){tour?stopTour():startTour();}
+  else if(b.dataset.action==='cycle-light'){const o=['dia','tarde','noite'];setLight(o[(o.indexOf(S.light)+1)%3]);syncUI();}
   else if(b.dataset.view){stopTour();setView(b.dataset.view);}
   else if(b.dataset.action==='toggle-open'){stopTour();audioInit();S.open=S.open>.5?0:1;syncOpen();}
   else if(b.dataset.action==='client'){toggleClient();}
@@ -1754,6 +1842,9 @@ const onDim=()=>{S.W=+$('#inW').value;S.H=+$('#inH').value;markDirty();clearTime
 $('#inW').addEventListener('input',onDim);$('#inH').addEventListener('input',onDim);
 $('#inOpen').addEventListener('input',e=>{audioInit();stopTour();S.open=e.target.value/100;syncOpen();});
 $('#inSound').addEventListener('change',e=>{SND.on=e.target.checked;if(SND.on)audioInit();});
+$('#inFoliage').addEventListener('change',e=>{S.foliage=e.target.checked;placeFoliage();fitShadow();});
+$('#inDof').addEventListener('change',e=>{S.dof=e.target.checked;});
+$('#inRefl').addEventListener('change',e=>{S.refl=e.target.checked;if(S.refl)setupReflector();else teardownReflector();});
 $('#inBand').addEventListener('change',e=>{S.bandeira=e.target.checked;markDirty();});
 $('#inCotas').addEventListener('change',e=>{S.cotas=e.target.checked;if(cotaGroup)cotaGroup.visible=S.cotas;});
 $('#inCotasFull').addEventListener('change',e=>{S.cotasFull=e.target.checked;if(S.cotasFull&&!S.cotas){S.cotas=true;$('#inCotas').checked=true;}buildCotas();});
@@ -1992,6 +2083,7 @@ function tick(now){
   if(dirty){dirty=false;rebuild();}
   if(pendingView){const v=pendingView;pendingView=null;if(v==='recenter')recenter();else setView(v);}
   if(tour)runTour(now);
+  swayFoliage(now);
   const prevOpen=openCur;
   if(openCur!==S.open){
     if(drag){openCur+=(S.open-openCur)*Math.min(1,dt*18);if(Math.abs(S.open-openCur)<5e-4)openCur=S.open;}
