@@ -591,6 +591,7 @@ TEX.corten=canvasTex(512,512,(g,w,h)=>{const r=rng(31);g.fillStyle='#86411d';g.f
 NRM.peel=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,256,256);const r=rng(23);
   for(let i=0;i<1400;i++){const x=r()*256,y=r()*256,rad=2+r()*5,v=r()<.5?255:0;for(const ox of [-256,0,256])for(const oy of [-256,0,256]){
     const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rad);gr.addColorStop(0,`rgba(${v},${v},${v},.22)`);gr.addColorStop(1,`rgba(${v},${v},${v},0)`);g.fillStyle=gr;g.fillRect(x+ox-rad,y+oy-rad,rad*2,rad*2);}}
+  for(let i=0;i<70;i++){const v=r()<.5?255:0;g.fillStyle=`rgba(${v},${v},${v},${.035+r()*.05})`;g.fillRect(0,r()*256,256,.5+r()*1.3);}   // linhas de extrusão ao longo do perfil
   return normalTex(c,2.2,[22,22]);})();
 NRM.brushed=normalTex(TEX.brushed.image,1.4,[1.2,8]);
 NRM.boreal=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);const r=rng(17);
@@ -824,6 +825,8 @@ MAT.cap=new THREE.MeshStandardMaterial({color:0x2a2c2f,roughness:.55,metalness:0
 MAT.plastic=new THREE.MeshStandardMaterial({color:0xf3f2ee,roughness:.45,metalness:0});
 MAT.cut=new THREE.MeshPhysicalMaterial({color:0xd3d6d9,metalness:1,roughness:.3,envMapIntensity:1.2});
 MAT.seam=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.42,depthWrite:false});
+MAT.seamHi=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,depthWrite:false});
+MAT.glassEdge=new THREE.MeshPhysicalMaterial({color:0x6f9f8c,transparent:true,opacity:.34,roughness:.1,metalness:0,depthWrite:false});
 MAT.sealant=new THREE.MeshStandardMaterial({color:0x8d9093,roughness:.55,metalness:0});
 MAT.roller=new THREE.MeshStandardMaterial({color:0x2b2d30,roughness:.35,metalness:.1});
 MAT.concrete=new THREE.MeshStandardMaterial({color:0x9a968f,normalMap:NRM.plaster,normalScale:new THREE.Vector2(.6,.6),roughness:.85,metalness:0,envMapIntensity:.5});
@@ -885,10 +888,14 @@ function frameProfile(w,d,P){
   return pts;
 }
 const sashDims=sd=>({lip:.0045,lz:Math.min(.0068,sd*.27)});
-function sashProfile(w,d,P){ // aba frontal + baguete inclinado segurando o vidro
+function sashProfile(w,d,P){ // corpo da folha com aba frontal; o baguete é uma peça à parte
   const c=P.ch,{lip,lz}=sashDims(d);
   return [[-d/2+c,0],[d/2-c,0],[d/2,c],[d/2,w+lip-c],[d/2-c,w+lip],[d/2-lz,w+lip],[d/2-lz,w],
-          [-d/2+lz,w],[-d/2+lz,w+lip*.7],[-d/2+c,w+lip],[-d/2,w+lip-c],[-d/2,c]];
+          [-d/2+c,w],[-d/2,w-c],[-d/2,c]];
+}
+function beadProfile(w,d,P){ // baguete encaixado por trás do vidro, 0,4 mm acima do corpo (fresta de sombra)
+  const c=P.ch,{lip,lz}=sashDims(d);
+  return [[-d/2,w+.0004],[-d/2+lz,w+.0004],[-d/2+lz,w+lip*.7],[-d/2+c,w+lip],[-d/2,w+lip-c]];
 }
 // Extruda o corte ao longo do comprimento (eixo X) com corte em 45° real nas pontas
 // Arredonda os vértices do corte (raio de dobra do perfil extrudado)
@@ -943,7 +950,7 @@ function box(w,h,d,mat,x=0,y=0,z=0,shadow=true){
 }
 function cyl(r,h,mat,seg=32){const m=new THREE.Mesh(track(new THREE.CylinderGeometry(r,r,h,seg)),mat);m.castShadow=true;m.receiveShadow=true;return m;}
 function capsule(r,len,mat){const m=new THREE.Mesh(track(new THREE.CapsuleGeometry(r,len,6,16)),mat);m.castShadow=true;return m;}
-function rectFrame(W,H,w,pts,miter,mat,skipBottom){
+function rectFrame(W,H,w,pts,miter,mat,skipBottom,noSeam){
   const g=new THREE.Group();
   const add=(m,x,y,rz)=>{m.position.set(x,y,0);m.rotation.z=rz;g.add(m);};
   if(miter){
@@ -958,7 +965,7 @@ function rectFrame(W,H,w,pts,miter,mat,skipBottom){
     add(profBar(H,w,pts,0,0,mat),W/2-w/2,0,-Math.PI/2);
     add(profBar(H,w,pts,0,0,mat),-W/2+w/2,0,Math.PI/2);
   }
-  if(w>=.012){ // junta fina entre as barras: diagonal no corte 45°, reta no corte 90°
+  if(w>=.012&&!noSeam){ // junta fina entre as barras: diagonal no corte 45°, reta no corte 90°
     const zsP=pts.map(p=>p[0]),zmax=Math.max(...zsP),zmin=Math.min(...zsP);
     const fA=Math.max(...pts.filter(p=>Math.abs(p[0]-zmax)<1e-6).map(p=>p[1])),bA=Math.max(...pts.filter(p=>Math.abs(p[0]-zmin)<1e-6).map(p=>p[1]));
     for(const sx of [-1,1])for(const sy of [-1,1]){
@@ -969,6 +976,8 @@ function rectFrame(W,H,w,pts,miter,mat,skipBottom){
         if(miter){m.scale.x=A*Math.SQRT2;m.position.set(sx*(W/2-A/2),sy*(H/2-A/2),z);m.rotation.z=Math.atan2(-sy,-sx);}
         else {m.scale.x=A;m.position.set(sx*(W/2-w),sy*(H/2-A/2),z);m.rotation.z=Math.PI/2;}
         g.add(m);
+        const hl=new THREE.Mesh(SEAM_GEO,MAT.seamHi);hl.scale.copy(m.scale);hl.rotation.z=m.rotation.z;hl.position.copy(m.position);
+        hl.position.x-=Math.sin(m.rotation.z)*.0006;hl.position.y+=Math.cos(m.rotation.z)*.0006;g.add(hl);
       }
     }
   }
@@ -1022,11 +1031,16 @@ function sash(w,h,P,opts={}){
   const g=new THREE.Group();
   const sw=opts.sw||P.sw, sd=opts.sd||P.sd, {lip,lz}=sashDims(sd);
   g.add(rectFrame(w,h,sw,sashProfile(sw,sd,P),P.mS,MAT.alu));
+  g.add(rectFrame(w,h,sw,beadProfile(sw,sd,P),P.mS,MAT.alu,false,true));
   g.add(glassPane(w-2*sw-.002,h-2*sw-.002));
+  { // borda esverdeada do vidro junto à gaxeta (refração da espessura)
+    const G=GLASSES[S.glass],t=G.insulated?.024:G.laminated?.0098:.0086;
+    g.add(rectFrame(w-2*(sw+lip)+.0002,h-2*(sw+lip)+.0002,.0042,rectProfile(.0042,t),false,MAT.glassEdge,false,true));
+  }
   const gw=.0028;
   const gd=sd-2*lz+.0016;
   g.add(rectFrame(w-2*(sw+lip)+gw*2-.001,h-2*(sw+lip)+gw*2-.001,gw,[[-gd/2,0],[gd/2,0],[gd/2,gw*.45],[gd*.22,gw],[-gd*.22,gw],[-gd/2,gw*.45]],false,MAT.rubber));
-  if(sw>.03)for(const ex of [-1,1])for(const ey of [-1,1]){const sc=cyl(.0026,.0012,MAT.inox,12);sc.rotation.x=Math.PI/2;sc.position.set(ex*(w/2-sw*.5),ey*(h/2-sw*.5),-(sd/2+.0006));g.add(sc);} // parafusos de canto (face interna)
+  if(sw>.03)for(const ex of [-1,1])for(const ey of [-1,1]){const sc=screwHead(.0026);sc.scale.z=-1;sc.position.set(ex*(w/2-sw*.5),ey*(h/2-sw*.5),-sd/2);g.add(sc);} // parafusos de canto (face interna)
   glassGrid(g,w-2*(sw+lip),h-2*(sw+lip),sd-2*lz+.006);
   return g;
 }
@@ -1043,12 +1057,21 @@ function louverSash(w,h,P){
   for(let i=0;i<n;i++){m.compose(new THREE.Vector3(0,-ih/2+pitch*(i+.5),0),q,one);im.setMatrixAt(i,m);}
   g.add(im);return g;
 }
-function slideHandle(side){ // fecho tipo concha com alavanca
-  const g=new THREE.Group();
-  const base=capsule(.0105,.115,MAT.alu);base.scale.z=.55;g.add(base);
-  const cup=capsule(.006,.06,MAT.rubber);cup.scale.z=.4;cup.position.z=.004*side;g.add(cup);
-  const lever=capsule(.0045,.035,MAT.inox);lever.position.set(0,.045,.011*side);lever.rotation.z=.25;g.add(lever);g.userData.lever=lever;lever.userData.anim=true;
-  for(const e of [-1,1]){const sc=cyl(.0022,.0016,MAT.dark,10);sc.rotation.x=Math.PI/2;sc.position.set(0,e*.05,.0056*side+.001*side);g.add(sc);}
+function rrShape(w,h,r){const s2=new THREE.Shape(),x=-w/2,y=-h/2;s2.moveTo(x+r,y);s2.lineTo(x+w-r,y);s2.quadraticCurveTo(x+w,y,x+w,y+r);s2.lineTo(x+w,y+h-r);s2.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s2.lineTo(x+r,y+h);s2.quadraticCurveTo(x,y+h,x,y+h-r);s2.lineTo(x,y+r);s2.quadraticCurveTo(x,y,x+r,y);return s2;}
+function pillow(w,h,r,d,bev,mat){ // placa com bordas abauladas (base de ferragem)
+  const geo=track(new THREE.ExtrudeGeometry(rrShape(w,h,r),{depth:d,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:8}));
+  const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;return m;
+}
+function screwHead(r){ // cabeça de parafuso com fenda Phillips, voltada para +z
+  const g=new THREE.Group();const hd=cyl(r,r*.45,MAT.inox,14);hd.rotation.x=Math.PI/2;g.add(hd);
+  g.add(box(r*1.3,r*.28,r*.3,MAT.dark,0,0,r*.24,false));g.add(box(r*.28,r*1.3,r*.3,MAT.dark,0,0,r*.24,false));return g;
+}
+function slideHandle(side){ // fecho concha: base abaulada, concha rebaixada, alavanca e 2 parafusos
+  const g=new THREE.Group();g.scale.z=side;
+  const base=pillow(.022,.13,.011,.003,.0016,MAT.alu);base.position.z=.0016;g.add(base);
+  const cup=pillow(.013,.07,.0065,.0006,.0008,MAT.cap);cup.position.set(0,-.012,.0016+.003+.0009);g.add(cup);
+  const lever=pillow(.0075,.036,.0037,.003,.001,MAT.inox);lever.position.set(0,.045,.0016+.0046);lever.rotation.z=.25;g.add(lever);g.userData.lever=lever;lever.userData.anim=true;
+  for(const e of [-1,1]){const sc=screwHead(.0021);sc.position.set(0,e*.056,.0016+.0046+.0002);g.add(sc);}
   return g;
 }
 function leverHandle(dir){ // maçaneta de alavanca; dir = lado para onde a alavanca aponta
@@ -1077,7 +1100,7 @@ function hinge(x,y,z,dir=1){
     const ring=cyl(.0079,.0025,MAT.dark,20);ring.position.y=e*.0465;g.add(ring);}
   const pin=cyl(.0034,.006,MAT.inox,12);pin.position.y=.0505;g.add(pin);
   const leaf=box(.026,.07,.0022,MAT.inox,dir*.017,0,0);g.add(leaf);
-  for(const e of [-1,1]){const sc=cyl(.0026,.0014,MAT.dark,10);sc.rotation.x=Math.PI/2;sc.position.set(dir*.021,e*.022,.0016);g.add(sc);}
+  for(const e of [-1,1]){const sc=screwHead(.0024);sc.position.set(dir*.021,e*.022,.0011);g.add(sc);}
   return g;
 }
 
@@ -1104,7 +1127,7 @@ function buildSliding(P,W,H,y0,k,leavesFn){
     const s=L.louver?louverSash(L.w,sh,P):sash(L.w,sh,P);s.position.set(L.x,sy,zs[L.track]);s.userData.anim=true;
     let lever=null;
     if(L.handle){const hs=L.track===k-1?1:-1,hd=slideHandle(hs);lever=hd.userData.lever;
-      hd.position.set(L.handle==='L'?-L.w/2+P.sw/2:L.w/2-P.sw/2,clamp(hy,-sh/2+.2,sh/2-.2),hs*(P.sd/2+.008));s.add(hd);}
+      hd.position.set(L.handle==='L'?-L.w/2+P.sw/2:L.w/2-P.sw/2,clamp(hy,-sh/2+.2,sh/2-.2),hs*(P.sd/2+.0002));s.add(hd);}
     if(L.brush) s.add(box(.005,sh-.03,.004,MAT.brush,L.brush==='L'?-L.w/2+.003:L.w/2-.003,0,-(P.sd/2+.002),false));
     { // montante de encontro com gancho: aba atrás da folha da frente, aba à frente da folha de trás
       const eL=L.brush||(L.handle&&L.track<k-1?L.handle:null);
@@ -1253,6 +1276,7 @@ function buildPivot(P,W,H,y0){
     const tube=cyl(.016,tubeLen,MAT.inox,40);tube.position.set(hx,hy,sd*(lsd/2+.058));leaf.add(tube);if(sd>0)tubeF=tube;
     for(const e of [-1,1]){
       const st=cyl(.008,.058,MAT.inox);st.rotation.x=Math.PI/2;st.position.set(hx,hy+e*(tubeLen/2-.12),sd*(lsd/2+.029));leaf.add(st);
+      const ro=cyl(.0135,.003,MAT.inox,28);ro.rotation.x=Math.PI/2;ro.position.set(hx,hy+e*(tubeLen/2-.12),sd*(lsd/2+.0015));leaf.add(ro);
       const endc=new THREE.Mesh(track(new THREE.SphereGeometry(.016,24,12,0,Math.PI*2,0,Math.PI/2)),MAT.inox);
       endc.position.set(hx,hy+e*tubeLen/2,sd*(lsd/2+.058));if(e<0)endc.rotation.x=Math.PI;endc.castShadow=true;leaf.add(endc);
     }
@@ -1558,6 +1582,7 @@ function buildSample(W){
         addCallout(V(L/2,y+.003,z+lsd/2-.0025),'Escova de vedação');}
     } else y=P.fw+.004;
     const sb=profBar(L,lsw,sashProfile(lsw,lsd,P),0,0,mats,sashHoles(lsw,lsd,P));sb.rotation.z=Math.PI;sb.position.set(0,y+.002+lsw/2,z);smp.add(sb);
+    const bd=profBar(L,lsw,beadProfile(lsw,lsd,P),0,0,mats);bd.rotation.z=Math.PI;bd.position.set(0,y+.002+lsw/2,z);smp.add(bd);
     const top=y+.002+lsw;
     if(front) addCallout(V(L/2,y+.002+lsw*.5,z),`Folha ${mm(lsw)} × ${mm(lsd)}`);
     if(S.type==='veneziana'&&i>=2){
