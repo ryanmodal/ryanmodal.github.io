@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { pageHead } from '@/lib/site/seo';
 
 export const Route = createFileRoute('/showroom')({
- head: () => pageHead('/showroom', 'Showroom 3D de esquadrias', 'Configure janelas e portas de alumínio em 3D: linha, modelo, medidas, cor, vidro e abertura. Peça o orçamento da configuração escolhida.'),
+ head: () => pageHead('/showroom', 'Showroom 3D de esquadrias', 'Configure em 3D janelas, portas, box, portões, brises, guarda-corpos e corrimãos de alumínio: modelo, medidas, cor, vidro e abertura. Peça o orçamento da configuração escolhida.'),
  component: ShowroomPage,
 });
 

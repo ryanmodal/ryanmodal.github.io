@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Showroom 3D Modal Esquadrias</title>
+<meta name="description" content="Configure em 3D janelas, portas, box, portões, brises, guarda-corpos e corrimãos de alumínio da Modal Esquadrias e peça o orçamento da configuração.">
+<link rel="canonical" href="https://modalesquadrias.com.br/showroom">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -2110,7 +2112,13 @@ function fallbackCopy(t){try{const ta=document.createElement('textarea');ta.valu
 /* ---------- Exportação 3D (GLB para arquitetos) e realidade aumentada no iPhone (USDZ) ---------- */
 const AR_OK=(()=>{try{return document.createElement('a').relList.supports('ar');}catch(_){return false;}})();
 function exportScene(){
-  const scn=new THREE.Scene(),wrap=new THREE.Group();wrap.add(rig.group.clone(true));wrap.position.y=-bounds.y0;scn.add(wrap);scn.updateMatrixWorld(true);return scn;
+  const scn=new THREE.Scene(),wrap=new THREE.Group(),c=rig.group.clone(true);wrap.add(c);wrap.position.y=-bounds.y0;scn.add(wrap);
+  // GLTF/USDZ (r147) ignoram instâncias: cada palheta de veneziana vira uma malha comum, senão o arquivo sai com uma só
+  const inst=[];c.traverse(o=>{if(o.isInstancedMesh)inst.push(o);});
+  for(const im of inst){const g=new THREE.Group(),m4=new THREE.Matrix4();g.position.copy(im.position);g.quaternion.copy(im.quaternion);g.scale.copy(im.scale);g.visible=im.visible;
+    for(let i=0;i<im.count;i++){im.getMatrixAt(i,m4);const m=new THREE.Mesh(im.geometry,im.material);m4.decompose(m.position,m.quaternion,m.scale);g.add(m);}
+    im.parent.add(g);im.parent.remove(im);}
+  scn.updateMatrixWorld(true);return scn;
 }
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);}
 function exportGLB(){
@@ -2800,7 +2808,7 @@ function tick(now){
 let autoQ=S.quality==='ultra', fpsN=0, fpsAcc=0;
 controls.addEventListener('start',()=>{tween=null;});
 requestAnimationFrame(tick);
-if(/[?&]debug=1/.test(location.search))window.__showroom={S,setView,rebuild:markDirty,capture,get rig(){return rig;},get openCur(){return openCur;},screenOf:(x,y,z)=>{const p=projectLabel(V(x,y,z)),r=renderer.domElement.getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y};},audioState:()=>SND.ctx?SND.ctx.state:"none",rebuildNow:()=>rebuild(),get bounds(){return bounds;},hashOK:h=>{const keep={...S};hashToCfg(h);const ok=cfgToHash()===h;Object.assign(S,keep);return ok;},frame:()=>renderFrame(),gl:()=>renderer,post:()=>({composer:!!composer,postOK}),look:(px,py,pz,tx,ty,tz)=>{tween=null;camera.position.set(px,py,pz);controls.target.set(tx,ty,tz);controls.update();}};
+if(/[?&]debug=1/.test(location.search))window.__showroom={S,setView,rebuild:markDirty,capture,get rig(){return rig;},get openCur(){return openCur;},screenOf:(x,y,z)=>{const p=projectLabel(V(x,y,z)),r=renderer.domElement.getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y};},audioState:()=>SND.ctx?SND.ctx.state:"none",rebuildNow:()=>rebuild(),get bounds(){return bounds;},exportScene,hashOK:h=>{const keep={...S};hashToCfg(h);const ok=cfgToHash()===h;Object.assign(S,keep);return ok;},frame:()=>renderFrame(),gl:()=>renderer,post:()=>({composer:!!composer,postOK}),look:(px,py,pz,tx,ty,tz)=>{tween=null;camera.position.set(px,py,pz);controls.target.set(tx,ty,tz);controls.update();}};
 })();
 </script>
 </body>
