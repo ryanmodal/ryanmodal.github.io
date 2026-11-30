@@ -21,7 +21,7 @@ const problems = await page.evaluate(() => {
   const types = ['correr2', 'correr3', 'correr4', 'veneziana', 'persiana', 'camarao', 'giro', 'osci', 'maxim', 'basculante', 'pivot', 'fixo', 'box',
     'giro:lambri', 'giro:ripado', 'giro:veneziana', 'pivot:misto', 'guardacorpo:u', 'guardacorpo:colunas', 'guardacorpo:tubular', 'corrimao:parede', 'corrimao:duplo', 'corrimao:lateral',
     'guilhotina', 'portao:correr', 'portao:basculante', 'brise'];
-  for (const spec of types) for (const [W0, H0] of [[1, 1], [2.4, 2.5], [6, 3.2]]) {
+  for (const spec of types) for (const [W0, H0] of [[0.4, 0.4], [1, 1], [2.4, 2.5], [6, 3.2]]) {
     const [type, v] = spec.split(':');
     Object.assign(R.S, { type, W: W0, H: H0, line: 'suprema', bandeira: H0 >= 2.5, contramarco: W0 === 2.4, infill: 'vidro', grid: W0 === 2.4 ? 'quadriculado' : 'none' });
     if (v) Object.assign(R.S, type === 'guardacorpo' ? { rail: v } : type === 'corrimao' ? { corr: v } : type === 'portao' ? { portao: v, pfill: ['lambri', 'ripado', 'gradil'][Math.round(W0) % 3] } : { infill: v });
