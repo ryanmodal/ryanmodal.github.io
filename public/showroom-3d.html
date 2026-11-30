@@ -321,7 +321,7 @@ body.client #info .collapsible{display:none}
         <div class="rangerow"><input id="inH" type="range" min="1" max="3.2" step="0.05"><input id="inHmm" class="mm" type="number" min="1000" max="3200" step="10" inputmode="numeric" aria-label="Altura em milímetros"><span class="unit">mm</span></div>
       </div>
       <p class="note" id="install"></p>
-      <p class="warn" id="warn" hidden></p>
+      <p class="warn" id="warn" role="status" aria-live="polite" hidden></p>
       <label class="switch" for="inCotas">Mostrar cotas técnicas <input id="inCotas" type="checkbox" checked></label>
       <label class="switch" for="inCotasFull">Cotas completas: folhas, peitoril e vão livre <input id="inCotasFull" type="checkbox"></label>
       <label class="switch" for="inBand">Bandeira superior fixa <input id="inBand" type="checkbox"></label>
@@ -343,7 +343,7 @@ body.client #info .collapsible{display:none}
         <button type="button" data-grid="industrial">Industrial</button>
         <button type="button" data-grid="quadriculado">Quadriculado</button>
       </div>
-      <p class="warn" id="warnGlass" hidden></p>
+      <p class="warn" id="warnGlass" role="status" aria-live="polite" hidden></p>
     </div>
 
     <div class="grp">
@@ -1732,7 +1732,7 @@ function buildPortao(W,H,y0,mode,fill){
   if(mode==='correr'){
     const lw=W,lh=H-.035,leaf=new THREE.Group();leaf.userData.anim=true;leaf.position.set(0,.035+lh/2,GATE_Z);
     leaf.add(gateLeaf(lw,lh,fill));lock(leaf,lw/2-.03,1.05-(.035+lh/2));
-    const wheels=[];for(const sx of [-1,1]){const wh=cyl(.03,.022,MAT.inox,28);wh.rotation.x=Math.PI/2;wh.position.set(sx*(lw/2-.25),-lh/2-.005,0);leaf.add(wh);wheels.push(wh);}
+    const wheels=[];for(const sx of [-1,1]){const wh=cyl(.03,.022,MAT.inox,28);wh.rotation.x=Math.PI/2;wh.position.set(sx*(lw/2-.25),-lh/2+.009,0);wh.userData.anim=true;leaf.add(wh);wheels.push(wh);}   // rodas giram: fora da fusão estática
     root.add(leaf);
     const L=W*2+.2,rail=profBar(L,.014,[[-.008,.014],[.008,.014],[.0025,0],[-.0025,0]],0,0,MAT.inox);rail.position.set(W/2+.1-L/2,.007,GATE_Z);ext.add(rail);                                       // trilho de piso em V
     const gx=-W/2-.07;ext.add(box(.09,.05,.12,MAT.alu,gx,H+.02,GATE_Z-.03));                       // guia superior com roletes
@@ -1773,13 +1773,13 @@ function buildBrise(W,H,y0){
   const blades=[];
   for(let i=0;i<n;i++){const g=new THREE.Group();g.userData.anim=true;g.position.y=-Hi/2+ph*(i+.5);
     g.add(profBar(Wi-.006,bw,ap,0,0,MAT.alu));
-    for(const sx of [-1,1]){const pin=cyl(.007,.008,MAT.inox,14);pin.rotation.z=Math.PI/2;pin.position.x=sx*(Wi/2-.004);g.add(pin);}
+    for(const sx of [-1,1]){const pin=cyl(.007,.008,MAT.inox,14);pin.rotation.z=Math.PI/2;pin.position.set(sx*(Wi/2-.004),g.position.y,0);root.add(pin);}
     root.add(g);blades.push(g);}
-  const rod=box(.012,Hi-.02,.006,MAT.inox,Wi/2-.03,0,-.07);root.add(rod);                          // haste de acionamento
+  const rod=box(.012,Hi-.02,.006,MAT.inox,Wi/2-.03,0,-.07);rod.userData.anim=true;root.add(rod);                          // haste de acionamento
   let a=0;
   return {group:root,fd,status:()=>'lâminas a '+Math.round(a)+'°',
     notes:[{o:blades[Math.floor(n/2)],p:V(-Wi*.2,0,.016),t:'Lâminas aerofólio móveis'},{o:root,p:V(-W/2+fw/2,Hi*.3,fd/2),t:'Quadro em alumínio'},
-      {o:blades[0],p:V(Wi/2-.004,0,.008),t:'Eixos e mancais'},{o:rod,p:V(0,Hi*.2,-.003),t:'Haste de acionamento'}],
+      {o:root,p:V(Wi/2-.004,-Hi/2+ph/2,.008),t:'Eixos e mancais'},{o:rod,p:V(0,Hi*.2,-.003),t:'Haste de acionamento'}],
     update:t=>{a=ease(t)*75;for(const b of blades)b.rotation.x=-THREE.MathUtils.degToRad(a);rod.position.y=-ease(t)*.04;},
     detail:{t:V(-W/2+fw+.15,y0+H/2,0),p:V(-W/2+.9,y0+H/2+.25,.85)}};
 }
@@ -2281,7 +2281,7 @@ const linesBox=$('#lines');
 for(const k of LINE_ORDER){const L=LINES[k];
   linesBox.append(el(`<button type="button" class="line-btn" data-line="${k}"><span class="nm">${L.name}</span><span class="prof"><i style="width:${Math.round(L.fw*200)}px"></i>${Math.round(L.fw*1000)}</span><span class="tg">${L.tag}</span></button>`));}
 const typesBox=$('#types');
-for(const k in TYPES) typesBox.append(el(`<button type="button" class="type-btn" data-type="${k}">${TYPE_ICONS[k]}<span>${TYPES[k].name}</span></button>`));
+for(const k in TYPES) typesBox.append(el(`<button type="button" class="type-btn" data-type="${k}">${TYPE_ICONS[k].replace('<svg ','<svg aria-hidden="true" ')}<span>${TYPES[k].name}</span></button>`));
 const swatch=(attr,k,o)=>`<button type="button" class="sw" data-${attr}="${k}" title="${o.name}" aria-label="${o.name}"><i style="background:${o.css}"></i>${o.name}</button>`;
 for(const k in FINISHES){$('#finishes').append(el(swatch('finish',k,FINISHES[k])));$('#cFinish').append(el(swatch('finish',k,FINISHES[k])));}
 for(const k in HW)$('#hws').append(el(swatch('hw',k,HW[k])));

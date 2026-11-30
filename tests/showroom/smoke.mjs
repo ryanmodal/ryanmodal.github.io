@@ -44,6 +44,12 @@ const problems = await page.evaluate(() => {
     // peças móveis: soma de quanto cada caixa mudou (posição e tamanho) entre fechado e aberto
     let moved = 0;
     first.forEach((b0, i) => { const b1 = last[i]; if (b1) moved += b0.min.distanceTo(b1.min) + b0.max.distanceTo(b1.max); });
+    // peça que se move dentro do seu corpo rígido não pode ter sido fundida como estática (ficaria congelada)
+    { const hid = []; R.rig.group.traverse(m => { if (m.isMesh && !m.visible) hid.push(m); });
+      const body = m => { for (let a = m.parent; a; a = a.parent) if (a.userData.anim || a === R.rig.group) return a; return R.rig.group; };
+      const rel = t => { R.rig.update(t); R.rig.group.updateMatrixWorld(true); return hid.map(m => new T.Matrix4().copy(body(m).matrixWorld).invert().multiply(m.matrixWorld)); };
+      const a0 = rel(0), a1 = rel(1); R.rig.update(0);
+      if (a0.some((m, i) => m.elements.some((v, j) => Math.abs(v - a1[i].elements[j]) > 1e-5))) out.push(`${spec} ${W}x${H}: peça móvel congelada pela fusão estática`); }
     if (!R.rig.fixed && moved < 1e-3) out.push(`${spec} ${W}x${H}: nada se moveu entre fechado e aberto`);
   }
   return out;
