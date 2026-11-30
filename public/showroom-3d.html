@@ -117,7 +117,7 @@ body.client #brandMark{display:none}
 .type-btn{border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:9px 6px 8px;display:grid;justify-items:center;gap:5px;font-size:11.5px;line-height:1.2;text-align:center}
 .type-btn svg{width:44px;height:34px;color:var(--ink)}
 .type-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
-.seg{display:flex;background:var(--chip);border-radius:9px;padding:3px;gap:2px}
+.seg{display:flex;flex-wrap:wrap;background:var(--chip);border-radius:9px;padding:3px;gap:2px}
 .seg button{flex:1}
 .seg button[aria-pressed="true"]{background:var(--raised);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 
@@ -200,7 +200,7 @@ body.client #info .collapsible{display:none}
     <section id="info" class="hud" aria-live="polite">
       <div class="head">
         <div>
-          <div class="eyebrow">Linha de alumínio</div>
+          <div class="eyebrow" id="iEyebrow">Linha de alumínio</div>
           <h2 id="iName">Linha Suprema</h2>
           <span class="tag" id="iTag">A mais popular</span>
         </div>
@@ -281,17 +281,34 @@ body.client #info .collapsible{display:none}
         <button type="button" data-osci="oscilar">Oscilar (ventilar)</button>
         <button type="button" data-osci="girar">Girar (abrir)</button>
       </div>
+      <div class="seg" id="subInfill" role="group" aria-label="Preenchimento da folha" hidden>
+        <button type="button" data-infill="vidro">Vidro</button>
+        <button type="button" data-infill="lambri">Lambri</button>
+        <button type="button" data-infill="ripado">Ripado</button>
+        <button type="button" data-infill="veneziana">Veneziana</button>
+        <button type="button" data-infill="misto">Meio vidro</button>
+      </div>
+      <div class="seg" id="subGuarda" role="group" aria-label="Modelo do guarda-corpo" hidden>
+        <button type="button" data-rail="u">Vidro + perfil U</button>
+        <button type="button" data-rail="colunas">Vidro + colunas</button>
+        <button type="button" data-rail="tubular">Tubular</button>
+      </div>
+      <div class="seg" id="subCorr" role="group" aria-label="Modelo do corrimão" hidden>
+        <button type="button" data-corr="parede">De parede</button>
+        <button type="button" data-corr="duplo">Duplo</button>
+        <button type="button" data-corr="lateral">Com guarda lateral</button>
+      </div>
       <p class="note" id="typeDesc"></p>
     </div>
 
     <div class="grp">
       <h3>Dimensões <span id="dimTxt"></span></h3>
       <div class="range">
-        <label for="inW">Largura <output id="oW"></output></label>
+        <label for="inW"><span id="lW">Largura</span> <output id="oW"></output></label>
         <div class="rangerow"><input id="inW" type="range" min="1" max="6" step="0.05"><input id="inWmm" class="mm" type="number" min="1000" max="6000" step="10" inputmode="numeric" aria-label="Largura em milímetros"><span class="unit">mm</span></div>
       </div>
       <div class="range">
-        <label for="inH">Altura <output id="oH"></output></label>
+        <label for="inH"><span id="lH">Altura</span> <output id="oH"></output></label>
         <div class="rangerow"><input id="inH" type="range" min="1" max="3.2" step="0.05"><input id="inHmm" class="mm" type="number" min="1000" max="3200" step="10" inputmode="numeric" aria-label="Altura em milímetros"><span class="unit">mm</span></div>
       </div>
       <p class="note" id="install"></p>
@@ -315,6 +332,7 @@ body.client #info .collapsible{display:none}
         <button type="button" data-grid="none">Sem divisões</button>
         <button type="button" data-grid="travessa">Travessa</button>
         <button type="button" data-grid="industrial">Industrial</button>
+        <button type="button" data-grid="quadriculado">Quadriculado</button>
       </div>
       <p class="warn" id="warnGlass" hidden></p>
     </div>
@@ -468,7 +486,10 @@ const TYPES = {
   maxim:{name:'Maxim-ar',def:{W:1.2,H:1.0},desc:'Folha projetada para fora com braços articulados; ventila mesmo com chuva leve. Banheiros, cozinhas e áreas de serviço.'},
   basculante:{name:'Basculante',def:{W:1.0,H:1.0},desc:'Lâminas giram no eixo central, acionadas por alavanca: ventilação com privacidade em banheiros e lavanderias.'},
   pivot:{name:'Pivotante',def:{W:1.4,H:2.5},desc:'Folha gira sobre pinos no piso e no topo, com puxador de grande porte. Entradas sociais de alto padrão.'},
-  fixo:{name:'Fixo / pele de vidro',def:{W:3.0,H:2.6},desc:'Painéis fixos modulados por montantes e travessas: máxima iluminação para vitrines, fachadas e vãos amplos.'}
+  fixo:{name:'Fixo / pele de vidro',def:{W:3.0,H:2.6},desc:'Painéis fixos modulados por montantes e travessas: máxima iluminação para vitrines, fachadas e vãos amplos.'},
+  box:{name:'Box de banheiro',def:{W:1.2,H:1.9},desc:'Box de correr com trilho superior aparente e roldanas: uma folha fixa e uma de correr, sem ocupar espaço dentro do banheiro.'},
+  guardacorpo:{name:'Guarda-corpo',def:{W:3.0,H:1.1},desc:'Proteção para varandas, sacadas e desníveis: vidro com perfil U de piso, vidro entre colunas ou modelo tubular com balaústres.'},
+  corrimao:{name:'Corrimão',def:{W:3.0,H:1.6},desc:'Corrimão em tubo de alumínio que acompanha a escada: de parede, duplo (duas alturas) ou com guarda lateral.'}
 };
 const TYPE_ICONS = {
   correr2:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="40" height="28" rx="1"/><rect x="5" y="6" width="19" height="22"/><rect x="20" y="7.5" width="19" height="19" stroke-dasharray="2 1.5"/><path d="M27 17h-6m2-2-2 2 2 2"/></svg>',
@@ -482,7 +503,10 @@ const TYPE_ICONS = {
   maxim:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="3" width="32" height="28" rx="1"/><path d="M9 6h26L30 26H14Z"/><path d="M9 6l5 20M35 6l-5 20" stroke-width="1" stroke-dasharray="2 1.5"/></svg>',
   basculante:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="2" width="28" height="30" rx="1"/><path d="M11 8l22 4M11 15l22 4M11 22l22 4" stroke-width="2"/></svg>',
   pivot:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="10" y="2" width="24" height="31" rx="1"/><path d="M13 5h16l-4 2v22l4 2H13Z" /><path d="M27 12v10" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="31" r="1.2" fill="currentColor"/></svg>',
-  fixo:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="40" height="30" rx="1"/><path d="M15.5 2v30M28.5 2v30M2 22h40"/></svg>'
+  fixo:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="40" height="30" rx="1"/><path d="M15.5 2v30M28.5 2v30M2 22h40"/></svg>',
+  box:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4h32" stroke-width="2.4" stroke-linecap="round"/><rect x="8" y="5" width="15" height="27"/><rect x="20" y="6.5" width="15" height="25.5" stroke-dasharray="2 1.5"/><path d="M23 15v8" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  guardacorpo:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 31h40"/><path d="M4 28V11h36v17Z"/><path d="M16 11v17M28 11v17" stroke-width="1"/><path d="M3 9h38" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  corrimao:'<svg viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 32h9v-6h8v-6h8v-6h8v-6h7"/><path d="M3 20 33 2h8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 
 const FINISHES = {
@@ -508,13 +532,15 @@ const GLASSES = {
   prata:{name:'Refletivo Prata',spec:'Refletivo prata 8 mm',css:'linear-gradient(135deg,#f4f6f8,#9aa6b0 55%,#e4e9ed)'},
   champanhe:{name:'Refletivo Champanhe',spec:'Refletivo champanhe 8 mm',css:'linear-gradient(135deg,#f6ead0,#b8975c 55%,#efdcb4)'},
   bronze:{name:'Bronze',spec:'Temperado bronze 8 mm',css:'linear-gradient(135deg,#dcc3a4,#9a7650 60%,#cdb08c)'},
-  boreal:{name:'Mini Boreal',spec:'Impresso mini boreal 4 mm (privacidade)',css:'radial-gradient(circle at 50% 50%,rgba(255,255,255,.95) 0 1.5px,transparent 2.5px) 0 0/6px 6px,linear-gradient(135deg,#eef4f2,#c9dbd6)'},
+  boreal:{name:'Mini Boreal',spec:'Impresso mini boreal 4 mm (privacidade)',css:'radial-gradient(circle at 50% 50%,rgba(255,255,255,.95) 0 1.5px,transparent 2.5px) 0 0/6px 6px,linear-gradient(135deg,#eef4f2,#c9dbd6)',printed:true},
+  quadriculado:{name:'Quadriculado',spec:'Impresso quadriculado 4 mm (privacidade)',css:'linear-gradient(90deg,rgba(255,255,255,.85) 1px,transparent 1px) 0 0/5px 5px,linear-gradient(0deg,rgba(255,255,255,.85) 1px,transparent 1px) 0 0/5px 5px,linear-gradient(135deg,#e9f1ef,#bfd3ce)',printed:true},
+  canelado:{name:'Canelado',spec:'Impresso canelado 4 mm (privacidade)',css:'repeating-linear-gradient(90deg,#f4f8f7 0 2px,#c6d8d3 2px 4px,#e3ecea 4px 5px)',printed:true},
   jateado:{name:'Jateado',spec:'Temperado jateado 8 mm (fosco)',css:'linear-gradient(135deg,#f7f9f8,#dbe3e1)'},
   insulado:{name:'Insulado Termoacústico',spec:'Insulado 6 + 12 + 6 mm (câmara de ar)',css:'linear-gradient(90deg,#d7ebe6 0 38%,#9aa0a6 38% 62%,#d7ebe6 62%)',insulated:true},
   laminado:{name:'Laminado Acústico',spec:'Laminado 4+4 mm, PVB acústico',css:'linear-gradient(135deg,#eef6f3 0 45%,#f5efdc 45% 55%,#d2e6e2 55%)',laminated:true}
 };
 
-const S = {line:'suprema',type:'correr2',sub:'1fixa',mods:1,W:2.0,H:1.4,finish:'preto',glass:'incolor',open:0,cotas:true,foliage:true,dof:true,refl:true,cotasFull:false,notes:false,speed:1,giroLeaves:2,osci:'oscilar',bandeira:false,grid:'none',hw:'inox',camSide:'esq',contramarco:false,light:'dia',quality:(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||window.innerWidth<860?'alta':'ultra'};
+const S = {line:'suprema',type:'correr2',sub:'1fixa',mods:1,W:2.0,H:1.4,finish:'preto',glass:'incolor',open:0,cotas:true,foliage:true,dof:true,refl:true,cotasFull:false,notes:false,speed:1,giroLeaves:2,osci:'oscilar',bandeira:false,grid:'none',hw:'inox',camSide:'esq',contramarco:false,infill:'vidro',rail:'u',corr:'parede',light:'dia',quality:(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||window.innerWidth<860?'alta':'ultra'};
 let openCur = 0;
 
 /* ================= Utilidades ================= */
@@ -522,7 +548,17 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const fmt=v=>v.toFixed(2).replace('.',',')+' m';
 const mm=v=>Math.round(v*1000)+' mm';
-const isDoor=()=>S.H>=1.9 || S.type==='pivot';
+const isRail=()=>S.type==='guardacorpo'||S.type==='corrimao';
+const LINELESS=['box','guardacorpo','corrimao'];                       // modelos que não dependem da linha de perfis
+const isDoor=()=>!isRail()&&(S.H>=1.9||S.type==='pivot'||S.type==='box');
+const INFILLS={vidro:'vidro',lambri:'lambri',ripado:'ripado',veneziana:'veneziana',misto:'meio vidro (lambri + vidro)'};
+const usesGlass=()=>!(S.type==='corrimao'||(S.type==='guardacorpo'&&S.rail==='tubular')||(S.type==='giro'&&['lambri','ripado','veneziana'].includes(S.infill)));
+function dimLimits(){
+  if(S.type==='guardacorpo')return {w:[1,6],h:[.9,1.3]};
+  if(S.type==='corrimao')return {w:[1.2,6],h:[.5,3.2]};
+  if(S.type==='box')return {w:[.8,2.4],h:[1.8,2.4]};
+  return {w:[1,6],h:[1,3.2]};
+}
 const sillY=()=>isDoor()?0:Math.max(0.3, 2.2-S.H);
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
@@ -597,6 +633,14 @@ NRM.brushed=normalTex(TEX.brushed.image,1.4,[1.2,8]);
 NRM.boreal=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);const r=rng(17);
   for(let i=0;i<260;i++){const x=r()*256,y=r()*256,rad=6+r()*7;for(const ox of [-256,0,256])for(const oy of [-256,0,256]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rad);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x+ox-rad,y+oy-rad,rad*2,rad*2);}}
   return normalTex(c,3,[1,1]);})();
+NRM.quad=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);
+  const n=16,s=256/n;                                                   // ~7,5 mm por quadrado (textura = 12 cm)
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=i*s+s/2,y=j*s+s/2,gr=g.createRadialGradient(x,y,0,x,y,s*.62);
+    gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.7,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(i*s,j*s,s,s);}
+  return normalTex(c,2.6,[1,1]);})();
+NRM.flute=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  for(let x=0;x<256;x++){const v=Math.round(255*(.5-.5*Math.cos(2*Math.PI*x/32)));g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,0,1,256);}   // caneluras de ~15 mm
+  return normalTex(c,5,[1,1]);})();
 
 /* ---------- Iluminação: Dia / Entardecer ---------- */
 const LIGHTS = {
@@ -666,7 +710,7 @@ function fitShadowTight(){ // caixa de ±0,9 m em volta do ponto olhado: ~10x ma
 }
 function fitShadow(){
   const {x0,x1,y1}=bounds,pts=[];sun.shadow.normalBias=.008;shadowTight=false;
-  for(const x of [x0-3.4,x1+3]) for(const y of [0,Math.max(4.1,y1+.4)]) for(const z of [-4.6,.7]) pts.push(new THREE.Vector3(x,y,z));
+  for(const x of [x0-3.4,x1+3]) for(const y of [0,Math.max(4.1,y1+.4)]) for(const z of [-4.6,Math.max(.7,bounds.zf||0)]) pts.push(new THREE.Vector3(x,y,z));
   if(typeof foliage!=='undefined'&&foliage.visible)foliage.children.forEach(m=>{for(const dx of [-1.4,1.4])for(const dy of [-1.2,1.2])pts.push(m.userData.base.clone().add(new THREE.Vector3(dx,dy,0)));});
   fitShadowPts(pts);
 }
@@ -740,7 +784,8 @@ function renderFrame(){
 
 /* ---------- Iluminação noturna da fachada ---------- */
 const upL=[0,1].map(()=>{const s=new THREE.SpotLight(0xffd2a0,0,6.5,.5,.85,1.3);s.castShadow=false;scene.add(s,s.target);return s;});
-function placeUplights(W){upL.forEach((s,i)=>{const x=(i?1:-1)*(W/2+.7);s.position.set(x,.06,.3);s.target.position.set(x,3.6,.08);s.target.updateMatrixWorld();});}
+function placeUplights(W){const rl=isRail(),zc=S.type==='corrimao',zp=rl?(zc?1.6:.6):.3,zt=rl?(zc?STAIR.zw:-2.5):.08,d=rl?(zc?2.2:1.3):.7;
+  upL.forEach((s,i)=>{const x=(i?1:-1)*(W/2+d);s.position.set(x,.06,zp);s.target.position.set(x,3.6,zt);s.target.updateMatrixWorld();});}
 
 /* ---------- Sombra de vegetação animada (só projeta sombra, não aparece na câmera) ---------- */
 const leafTex=canvasTex(512,512,(g,w,h)=>{
@@ -863,7 +908,9 @@ function glassMat(key){
     bronze:{color:0xcda57a,transmission:.92},
     boreal:{color:0xf4f8f6,roughness:.16,normalMap:NRM.boreal,normalScale:new THREE.Vector2(.9,.9)},
     jateado:{color:0xf7f9f8,roughness:.62,transmission:.95},
-    insulado:{color:0xeaf5f1}
+    insulado:{color:0xeaf5f1},
+    quadriculado:{color:0xf2f7f5,roughness:.13,normalMap:NRM.quad,normalScale:new THREE.Vector2(.85,.85)},
+    canelado:{color:0xf1f6f4,roughness:.06,normalMap:NRM.flute,normalScale:new THREE.Vector2(1.25,1.25)}
   }[key];
   const mt=new THREE.MeshPhysicalMaterial(Object.assign({},base,P));
   if(!P.normalMap&&key!=='jateado'){mt.roughnessMap=GLASS_RGH;mt.roughness=Math.max(mt.roughness,.05);}       // marcas sutis de limpeza e ondulação
@@ -1010,7 +1057,7 @@ function glassPane(w,h){
     g.add(rectFrame(w,h,.003,rectProfile(.003,.0118),false,MAT.rubber));
   }
   else g.add(pane(w,h,.008,gm,0));
-  if(w>.28&&h>.22&&S.glass!=='boreal'){       // selo no canto inferior da face externa
+  if(w>.28&&h>.22&&!G.printed){       // selo no canto inferior da face externa
     const G2=GLASSES[S.glass],kind=G2.laminated?'lam':G2.insulated?'ins':'temp',fz=G2.insulated?.011:G2.laminated?.0047:.004;
     const st=new THREE.Mesh(STAMP_GEO,stampMat(kind));st.position.set(-w/2+.085,-h/2+.045,fz+.0004);st.renderOrder=2;g.add(st);
   }
@@ -1022,18 +1069,53 @@ function glassGrid(g,gw,gh,depth){
   const hb=(len,bw,y)=>{const m=profBar(len,bw,rectProfile(bw,depth),0,0,MAT.alu);m.position.y=y;g.add(m);};
   const vb=(len,bw,x)=>{const m=profBar(len,bw,rectProfile(bw,depth),0,0,MAT.alu);m.rotation.z=Math.PI/2;m.position.x=x;g.add(m);};
   if(S.grid==='travessa'){hb(gw,.032,0);return;}
-  const bw=.02,c=Math.max(1,Math.round(gw/.38)),r=Math.max(1,Math.round(gh/.38));
+  const q=S.grid==='quadriculado',bw=q?.012:.02,cell=q?.2:.38,c=Math.max(1,Math.round(gw/cell)),r=Math.max(1,Math.round(gh/cell));
   for(let i=1;i<c;i++)vb(gh,bw,-gw/2+gw*i/c);
   for(let j=1;j<r;j++)hb(gw,bw,-gh/2+gh*j/r);
 }
 // Folha: perfil com aba/baguete + vidro encaixado no rebaixo + gaxeta EPDM aparente
+// Preenchimentos opacos de porta: lambri (tábuas com junta em V), ripado, veneziana e meio vidro
+function lambriFill(g,w,h,yb,t){
+  const n=Math.max(1,Math.round(h/.1)),ph=h/n,c=Math.min(.0025,t*.3);
+  const pts=[[-t/2+c,0],[t/2-c,0],[t/2,c],[t/2,ph-c],[t/2-c,ph],[-t/2+c,ph],[-t/2,ph-c],[-t/2,c]];
+  for(let i=0;i<n;i++){const b=profBar(w,ph,pts,0,0,MAT.alu);b.position.y=yb+ph*(i+.5);g.add(b);}
+}
+function louvers(g,iw,ih){
+  const pitch=.03,n=Math.max(1,Math.floor(ih/pitch)),lp=[];
+  for(let i=0;i<=6;i++)lp.push([.0012+.0016*Math.sin(Math.PI*i/6),.036*i/6]);
+  for(let i=6;i>=0;i--)lp.push([-.0012+.0008*Math.sin(Math.PI*i/6),.036*i/6]);
+  const im=new THREE.InstancedMesh(profBar(iw,.036,lp,false,false,MAT.alu).geometry,MAT.alu,n);
+  im.castShadow=im.receiveShadow=true;im.frustumCulled=false;
+  const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.75),one=new THREE.Vector3(1,1,1),m=new THREE.Matrix4();
+  for(let i=0;i<n;i++){m.compose(new THREE.Vector3(0,-ih/2+pitch*(i+.5),0),q,one);im.setMatrixAt(i,m);}
+  g.add(im);
+}
+function infillPanel(g,kind,rw,rh,iw,ih,sd,lz){
+  const t=sd-2*lz-.001;
+  if(kind==='lambri'){lambriFill(g,rw,rh,-rh/2,t);return;}
+  if(kind==='veneziana'){louvers(g,iw+.004,ih);return;}
+  if(kind==='ripado'){
+    g.add(box(rw,rh,.004,MAT.alu,0,0,0));                                 // chapa de fundo
+    const e=.006,rp=.035,pitch=.055,k=Math.max(2,Math.floor((iw-.012)/pitch)),x0=-(k-1)*pitch/2,pr=[[-(sd/2+e),0],[sd/2+e,0],[sd/2+e,rp],[-(sd/2+e),rp]];
+    for(let i=0;i<k;i++){const r=profBar(ih-.002,rp,pr,0,0,MAT.alu);r.rotation.z=Math.PI/2;r.position.x=x0+i*pitch;g.add(r);}
+    return;
+  }
+  // meio vidro: lambri embaixo, travessa e vidro em cima
+  const tw=.06,ys=-ih/2+ih*.42;
+  lambriFill(g,rw,ys+tw/2+rh/2,-rh/2,t);
+  const tr=profBar(iw,tw,rectProfile(tw,sd),0,0,MAT.alu);tr.position.y=ys+tw/2;g.add(tr);
+  const gh=rh/2-ys,gp=glassPane(rw,gh);gp.position.y=ys+gh/2;g.add(gp);
+  g.add(box(iw,.003,sd-2*lz+.0016,MAT.rubber,0,ys+tw+.0015,0,false));
+}
 function sash(w,h,P,opts={}){
   const g=new THREE.Group();
-  const sw=opts.sw||P.sw, sd=opts.sd||P.sd, {lip,lz}=sashDims(sd);
+  const sw=opts.sw||P.sw, sd=opts.sd||P.sd, {lip,lz}=sashDims(sd), inf=opts.infill&&opts.infill!=='vidro'?opts.infill:null;
   g.add(rectFrame(w,h,sw,sashProfile(sw,sd,P),P.mS,MAT.alu));
   g.add(rectFrame(w,h,sw,beadProfile(sw,sd,P),P.mS,MAT.alu,false,true));
-  g.add(glassPane(w-2*sw-.002,h-2*sw-.002));
-  { // borda esverdeada do vidro junto à gaxeta (refração da espessura)
+  if(inf) infillPanel(g,inf,w-2*sw-.002,h-2*sw-.002,w-2*(sw+lip),h-2*(sw+lip),sd,lz);
+  else {
+    g.add(glassPane(w-2*sw-.002,h-2*sw-.002));
+    // borda esverdeada do vidro junto à gaxeta (refração da espessura)
     const G=GLASSES[S.glass],t=G.insulated?.024:G.laminated?.0098:.0086;
     g.add(rectFrame(w-2*(sw+lip)+.0002,h-2*(sw+lip)+.0002,.0042,rectProfile(.0042,t),false,MAT.glassEdge,false,true));
   }
@@ -1041,21 +1123,14 @@ function sash(w,h,P,opts={}){
   const gd=sd-2*lz+.0016;
   g.add(rectFrame(w-2*(sw+lip)+gw*2-.001,h-2*(sw+lip)+gw*2-.001,gw,[[-gd/2,0],[gd/2,0],[gd/2,gw*.45],[gd*.22,gw],[-gd*.22,gw],[-gd/2,gw*.45]],false,MAT.rubber));
   if(sw>.03)for(const ex of [-1,1])for(const ey of [-1,1]){const sc=screwHead(.0026);sc.scale.z=-1;sc.position.set(ex*(w/2-sw*.5),ey*(h/2-sw*.5),-sd/2);g.add(sc);} // parafusos de canto (face interna)
-  glassGrid(g,w-2*(sw+lip),h-2*(sw+lip),sd-2*lz+.006);
+  if(!inf)glassGrid(g,w-2*(sw+lip),h-2*(sw+lip),sd-2*lz+.006);
   return g;
 }
 // Folha de veneziana com palhetas inclinadas
 function louverSash(w,h,P){
   const g=new THREE.Group(),sw=P.sw,sd=P.sd;
   g.add(rectFrame(w,h,sw,sashProfile(sw,sd,P),P.mS,MAT.alu));
-  const iw=w-2*sw+.004,ih=h-2*sw,pitch=.03,n=Math.max(1,Math.floor(ih/pitch)),lp=[];
-  for(let i=0;i<=6;i++)lp.push([.0012+.0016*Math.sin(Math.PI*i/6),.036*i/6]);
-  for(let i=6;i>=0;i--)lp.push([-.0012+.0008*Math.sin(Math.PI*i/6),.036*i/6]);
-  const im=new THREE.InstancedMesh(profBar(iw,.036,lp,false,false,MAT.alu).geometry,MAT.alu,n);
-  im.castShadow=im.receiveShadow=true;im.frustumCulled=false;
-  const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.75),one=new THREE.Vector3(1,1,1),m=new THREE.Matrix4();
-  for(let i=0;i<n;i++){m.compose(new THREE.Vector3(0,-ih/2+pitch*(i+.5),0),q,one);im.setMatrixAt(i,m);}
-  g.add(im);return g;
+  louvers(g,w-2*sw+.004,h-2*sw);return g;
 }
 function rrShape(w,h,r){const s2=new THREE.Shape(),x=-w/2,y=-h/2;s2.moveTo(x+r,y);s2.lineTo(x+w-r,y);s2.quadraticCurveTo(x+w,y,x+w,y+r);s2.lineTo(x+w,y+h-r);s2.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s2.lineTo(x+r,y+h);s2.quadraticCurveTo(x,y+h,x,y+h-r);s2.lineTo(x,y+r);s2.quadraticCurveTo(x,y,x+r,y);return s2;}
 function pillow(w,h,r,d,bev,mat){ // placa com bordas abauladas (base de ferragem)
@@ -1267,7 +1342,7 @@ function buildPivot(P,W,H,y0){
   const ly=floor?(-H/2+.016+lh/2):yc;
   const off=Math.min(.22,lw*.16);
   const pivot=new THREE.Group();pivot.userData.anim=true;pivot.position.set(xL+.005+off,ly,0);
-  const leaf=sash(lw,lh,P,{sw:lsw,sd:lsd});leaf.position.x=lw/2-off;pivot.add(leaf);
+  const leaf=sash(lw,lh,P,{sw:lsw,sd:lsd,infill:S.infill});leaf.position.x=lw/2-off;pivot.add(leaf);
   const tubeLen=Math.min(1.8,lh*.62);
   const hyWorld=floor?1.1:(y0+H/2);
   let hy=hyWorld-(y0+H/2+ly);hy=clamp(hy,-lh/2+tubeLen/2+.05,lh/2-tubeLen/2-.05);
@@ -1294,6 +1369,7 @@ function buildPivot(P,W,H,y0){
   const notes=[{o:tubeF,p:V(0,tubeLen*.3,.016),t:'Puxador tubular inox'},{o:leaf,p:V(lw/2+.002,lockY,0),t:'Fechadura rolete'},{o:root,p:V(xL+.005+off,ly+lh/2+.022,0),t:'Pivô superior'}];
   if(floor)notes.push({o:root,p:V(xL+.005+off+.1,-H/2+.016,.05),t:'Mola de piso'});
   if(fixG)notes.push({o:fixG,p:V(0,Hi*.18,.006),t:'Painel fixo lateral'});
+  if(S.infill!=='vidro')notes.push({o:leaf,p:V(-lw*.2,-lh*.3,lsd/2),t:INFILL_NOTE[S.infill]});
   const free=()=>{const xr=xL+.005+off+(lw-off)*Math.cos(curT)+(lsd/2)*Math.sin(curT),e=xL+lw;return e-xr>.01?[xr,e]:null;};
   return {group:root,fd,notes,free,
     spans:fixG?[[xL,xL+lw],[xL+lw+.006+P.fw,Wi/2]]:null,
@@ -1347,7 +1423,7 @@ function buildGiro(P,W,H,y0,nl){
   for(let k=0;k<nl;k++){
     const dir=k===0?1:-1;                                                      // 1 = dobradiças à esquerda
     const hg=new THREE.Group();hg.userData.anim=true;hg.position.set(dir>0?-Wi/2+.003:Wi/2-.003,ly,0);
-    const s=sash(lw,lh,P,{sw,sd});s.position.x=dir*lw/2;hg.add(s);
+    const s=sash(lw,lh,P,{sw,sd,infill:S.infill});s.position.x=dir*lw/2;hg.add(s);
     for(const yy of [-lh/2+.18,0,lh/2-.18]) hg.add(hinge(0,yy,-(sd/2+.004),dir));
     if(k===nl-1) for(const f of [1,-1]){const lv=leverHandle(-dir);lv.position.set(dir*(lw-sw/2),hy,f*sd/2);if(f<0)lv.scale.z=-1;hg.add(lv);lv.userData.anim=true;levers.push({lv,dir});
       const kc=keyCylinder();kc.position.set(dir*(lw-sw/2),hy-.085,f*sd/2+f*.004);if(f<0)kc.rotation.y=Math.PI;hg.add(kc);if(f>0)kcF=kc;}
@@ -1355,7 +1431,7 @@ function buildGiro(P,W,H,y0,nl){
   }
   const free=()=>{const pr=lw*Math.cos(curT)+sd*Math.sin(curT),a=-Wi/2+.003+pr,b=nl>1?Wi/2-.003-pr:Wi/2;return b-a>.01?[a,b]:null;};
   const extra={free,status:()=>{const f=free();return f?'vão livre '+fmt(f[1]-f[0]):'fechada';},
-    notes:[{o:levers[0].lv,p:V(0,0,.034),t:'Maçaneta de alavanca'},{o:kcF,p:V(0,0,.006),t:'Cilindro com chave'},{o:gs[0].hg,p:V(0,lh/2-.18,-(sd/2+.004)),t:'Dobradiças'},{o:gs[gs.length-1].hg.children[0],p:V(0,lh*.25,sd/2),t:'Folha de giro'}],
+    notes:[{o:levers[0].lv,p:V(0,0,.034),t:'Maçaneta de alavanca'},{o:kcF,p:V(0,0,.006),t:'Cilindro com chave'},{o:gs[0].hg,p:V(0,lh/2-.18,-(sd/2+.004)),t:'Dobradiças'},{o:gs[gs.length-1].hg.children[0],p:V(0,lh*.25,sd/2),t:INFILL_NOTE[S.infill]||'Folha de giro'}],
     spans:nl>1?gs.map(({dir})=>dir>0?[-Wi/2+.003,-Wi/2+.003+lw]:[Wi/2-.003-lw,Wi/2-.003]):null};
   const hyW=y0+H/2+ly+hy, hxW=nl===2?Wi/2-.003-(lw-sw/2):-Wi/2+.003+lw-sw/2;   // posição real da maçaneta
   return {group:root,fd,...extra,
@@ -1436,6 +1512,161 @@ function buildFixo(P,W,H,y0){
   return {group:root,fd,fixed:true,update:()=>{},notes,spanLabel:'Módulo',
     spans:cols>1?Array.from({length:cols},(_,i)=>[-Wi/2+i*(cw+mw),-Wi/2+i*(cw+mw)+cw]):null,
     detail:{t:V(-W/2+P.fw+.06,y0+P.fw+.05,0),p:V(-W/2+.62,y0+.45,.85)}};
+}
+
+const INFILL_NOTE={lambri:'Folha em lambri de alumínio',ripado:'Folha ripada',veneziana:'Folha veneziana (ventila fechada)',misto:'Lambri + vidro com travessa'};
+function tubeSeg(a,b,r,mat,seg=28){const d=b.clone().sub(a),L=d.length(),m=cyl(r,L,mat,seg);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return m;}
+function joint(p,r,mat){const m=new THREE.Mesh(track(new THREE.SphereGeometry(r,24,14)),mat);m.position.copy(p);m.castShadow=m.receiveShadow=true;return m;}
+function sqProf(w,d,r){const pts=[],C=[[d/2-r,r],[d/2-r,w-r],[-d/2+r,w-r],[-d/2+r,r]];   // retângulo com cantos arredondados (tubo)
+  C.forEach(([cz,ca],k)=>{for(let i=0;i<=4;i++){const f=-Math.PI/2+k*Math.PI/2+i*Math.PI/8;pts.push([cz+r*Math.cos(f),ca+r*Math.sin(f)]);}});return pts;}
+function vBar(len,w,d,r,x,y,z,mat=MAT.alu){const b=profBar(len,w,sqProf(w,d,r),0,0,mat);b.rotation.z=Math.PI/2;b.position.set(x,y,z);return b;}
+function basePlate(root,x,y,z,s=.11){ // base da coluna com 4 chumbadores
+  const pl=pillow(s,s,.012,.005,.0018,MAT.alu);pl.rotation.x=-Math.PI/2;pl.position.set(x,y,z);root.add(pl);
+  for(const ex of [-1,1])for(const ez of [-1,1]){const sc=screwHead(.0045);sc.rotation.x=-Math.PI/2;sc.position.set(x+ex*s*.36,y+.0075,z+ez*s*.36);root.add(sc);}
+}
+
+// Box de banheiro de correr: trilho superior aparente, roldanas, folha fixa + folha de correr
+function buildBox(P,W,H,y0){
+  const root=new THREE.Group();root.position.set(0,y0+H/2,0);
+  const zs=[-.016,.016], Wi=W-.04, sw=(Wi+.05)/2, th=.04, gb=-H/2+.007, gt=H/2-th-.004, gh=gt-gb;
+  const uP=(w,d,t)=>[[-d/2,w],[d/2,w],[d/2,0],[d/2-t,0],[d/2-t,w-t],[-d/2+t,w-t],[-d/2+t,0],[-d/2,0]];
+  for(const [sx,z] of [[-1,zs[0]],[1,zs[1]]]){const u=profBar(H-th,.02,uP(.02,.024,.002),0,0,MAT.alu);u.rotation.z=sx<0?-Math.PI/2:Math.PI/2;u.position.set(sx*(W/2-.01),-th/2,z);root.add(u);}
+  const top=profBar(W,th,sqProf(th,.056,.008),0,0,MAT.alu);top.position.y=H/2-th/2;root.add(top);
+  for(const z of zs){const b=profBar(Wi,.016,uP(.016,.02,.0018),0,0,MAT.alu);b.rotation.z=Math.PI;b.position.set(0,-H/2+.008,z);root.add(b);}
+  const plates=(gp,w)=>{for(const ex of [-1,1])for(const f of [-1,1]){const pl=pillow(.06,.05,.008,.002,.001,MAT.inox);pl.position.set(ex*(w/2-.07),gh/2-.02,f*.005);if(f<0)pl.rotation.y=Math.PI;gp.add(pl);
+    const sc=screwHead(.004);sc.position.set(ex*(w/2-.07),gh/2-.02,f*.0085);if(f<0)sc.rotation.y=Math.PI;gp.add(sc);}};
+  const fx=new THREE.Group();fx.position.set(-Wi/2+sw/2,(gb+gt)/2,zs[0]);fx.add(glassPane(sw,gh));plates(fx,sw);root.add(fx);
+  const mv=new THREE.Group();mv.userData.anim=true;const x1=Wi/2-sw/2,dx=-(Wi-sw)*.94;mv.position.set(x1,(gb+gt)/2,zs[1]);mv.add(glassPane(sw,gh));plates(mv,sw);
+  const hy=clamp(1.05-(y0+H/2)-(gb+gt)/2,-gh/2+.25,gh/2-.25),hx=-sw/2+.07,pl=.32;let tubeF=null;
+  for(const f of [-1,1]){const tb=cyl(.0095,pl,MAT.inox,28);tb.position.set(hx,hy,f*.042);mv.add(tb);if(f>0)tubeF=tb;
+    for(const e of [-1,1]){const st=cyl(.006,.038,MAT.inox,16);st.rotation.x=Math.PI/2;st.position.set(hx,hy+e*(pl/2-.04),f*.023);mv.add(st);}}
+  mv.add(box(.012,gh*.9,.012,MAT.rubber,sw/2+.004,0,0,false));                 // perfil de vedação/batente
+  root.add(mv);let cur=0;
+  const free=()=>{const a=x1+cur+sw/2,b=Wi/2;return b-a>.01?[a,b]:null;};
+  return {group:root,fd:.06,free,status:()=>{const f=free();return f?'passagem '+fmt(f[1]-f[0]):'fechado';},
+    spans:[[-Wi/2,-Wi/2+sw],[Wi/2-sw,Wi/2]],
+    notes:[{o:top,p:V(-Wi*.15,0,.028),t:'Trilho superior aparente'},{o:mv,p:V(sw/2-.07,gh/2-.02,.007),t:'Roldanas com suporte inox'},{o:tubeF,p:V(0,pl*.3,.01),t:'Puxador tubular'},
+      {o:root,p:V(-W/2+.01,0,zs[0]+.012),t:'Perfil U lateral'},{o:root,p:V(-Wi*.1,-H/2+.016,zs[0]+.01),t:'Guia inferior'}],
+    update:t=>{cur=ease(t)*dx;mv.position.x=x1+cur;},
+    detail:{t:V(Wi/2-.07,y0+H-.06,.02),p:V(Wi/2+.2,y0+H-.2,.7)}};
+}
+
+// Guarda-corpo sobre a laje da varanda: vidro com perfil U, vidro com colunas ou tubular com balaústres
+const RAIL_Y=.45;
+function buildGuarda(W,H,ys,model){
+  const root=new THREE.Group(),notes=[],G=GLASSES[S.glass],gt=G.insulated?.022:G.laminated?.0094:.008;
+  let detail;
+  if(model==='u'){
+    const uh=.1,uw=.062,ui=.023,ub=.012;
+    const u=profBar(W,uh,[[-uw/2,uh],[uw/2,uh],[uw/2,0],[ui,0],[ui,uh-ub],[-ui,uh-ub],[-ui,0],[-uw/2,0]],0,0,MAT.alu);u.position.y=ys+uh/2;root.add(u);
+    for(const sx of [-1,1]){root.add(box(.004,uh,uw,MAT.alu,sx*(W/2+.002),ys+uh/2,0));
+      root.add(box(W-.004,.008,ui-gt/2-.0006,MAT.rubber,0,ys+uh-.006,sx*(gt/2+(ui-gt/2)/2),false));}   // cunhas/gaxetas
+    const cw=.034,ch=.04,ci=gt/2+.0025,cd=.028,cp=[];
+    for(let i=0;i<=10;i++){const f=Math.PI-i*Math.PI/10;cp.push([cw/2*Math.cos(f),.012-.012*Math.sin(f)]);}
+    cp.push([cw/2,ch],[ci,ch],[ci,ch-cd],[-ci,ch-cd],[-ci,ch],[-cw/2,ch]);
+    const cap=profBar(W,ch,cp,0,0,MAT.alu);cap.position.y=ys+H-ch/2;root.add(cap);
+    for(const sx of [-1,1])root.add(box(.004,ch*.7,cw*.9,MAT.alu,sx*(W/2+.002),ys+H-ch*.42,0));
+    const n=Math.max(1,Math.ceil((W-.02)/1.3)),gap=.012,pw=(W-.02-(n-1)*gap)/n,g0=ys+ub+.004,g1=ys+H-.016;
+    for(let i=0;i<n;i++){const gp=glassPane(pw,g1-g0);gp.position.set(-W/2+.01+pw/2+i*(pw+gap),(g0+g1)/2,0);root.add(gp);}
+    notes.push({o:root,p:V(-W/2+.3,ys+uh*.6,uw/2),t:'Perfil U de piso em alumínio'},{o:root,p:V(W*.12,ys+H-.008,cw*.35),t:'Perfil de arremate no topo'},
+      {o:root,p:V(-W/2+.75,ys+uh-.002,gt/2+.006),t:'Cunhas e gaxetas de fixação'});
+    detail={t:V(-W/2+.2,ys+.08,0),p:V(-W/2+.75,ys+.42,.7)};
+  } else {
+    const pw=.05,tr=.025,ty=ys+H-tr,maxS=model==='tubular'?1.5:1.3;
+    const m0=.056,np=Math.max(2,Math.ceil((W-2*m0)/maxS)+1),xs=Array.from({length:np},(_,i)=>-W/2+m0+i*(W-2*m0)/(np-1));
+    const pTop=model==='tubular'?ys+H-.03:ty;
+    for(const x of xs){root.add(vBar(pTop-ys,pw,pw,.004,x,(ys+pTop)/2,0));basePlate(root,x,ys,0);}
+    if(model==='colunas'){
+      root.add(tubeSeg(V(-W/2+.006,ty,0),V(W/2-.006,ty,0),tr,MAT.alu,36));
+      for(const sx of [-1,1]){const e=joint(V(sx*(W/2-.006),ty,0),tr,MAT.alu);e.scale.x=.3;root.add(e);}
+      const g0=ys+.1,g1=ty-tr-.06;
+      for(let i=0;i<np-1;i++){
+        const a=xs[i]+pw/2,b=xs[i+1]-pw/2,gw=b-a-.05,gx=(a+b)/2;
+        const gp=glassPane(gw,g1-g0);gp.position.set(gx,(g0+g1)/2,0);root.add(gp);
+        for(const [ex,sx] of [[a,1],[b,-1]])for(const y of [g0+.12,g1-.12]){
+          const c=pillow(.04,.045,.006,gt+.012,.0015,MAT.inox);c.rotation.y=Math.PI/2*0;c.position.set(ex+sx*.02,y,-(gt+.012)/2);root.add(c);}
+      }
+      notes.push({o:root,p:V(xs[1]-pw/2,ys+H*.45,pw/2),t:'Coluna em alumínio 50 × 50 mm'},{o:root,p:V(xs[0]+.04,ys+.008,.05),t:'Base com chumbadores'},
+        {o:root,p:V(W*.18,ty+tr*.7,0),t:'Corrimão tubular Ø 50 mm'},{o:root,p:V(xs[0]+pw/2+.02,g1-.12,gt/2+.008),t:'Presilhas de fixação inox'});
+    } else {
+      const top=profBar(W,.03,sqProf(.03,.064,.012),0,0,MAT.alu);top.position.y=ys+H-.015;root.add(top);
+      const bot=profBar(W-.002,.03,sqProf(.03,.03,.004),0,0,MAT.alu);bot.position.y=ys+.1;root.add(bot);
+      const b0=ys+.115,b1=ys+H-.03;
+      for(let i=0;i<np-1;i++){const a=xs[i]+pw/2,b=xs[i+1]-pw/2,k=Math.max(1,Math.round((b-a)/.125)-1);
+        for(let j=1;j<=k;j++)root.add(vBar(b1-b0,.02,.02,.002,a+(b-a)*j/(k+1),(b0+b1)/2,0));}
+      notes.push({o:root,p:V(W*.1,ys+H-.002,0),t:'Corrimão em tubo de alumínio'},{o:root,p:V(xs[0]+pw/2+.06,ys+H*.55,.01),t:'Balaústres'},
+        {o:root,p:V(-W*.2,ys+.1,.015),t:'Travessa inferior'},{o:root,p:V(xs[0]+.04,ys+.008,.05),t:'Coluna com base chumbada'});
+    }
+    detail={t:V(xs[0],ys+.12,0),p:V(xs[0]+.6,ys+.5,.75)};
+  }
+  if(model!=='tubular')notes.push({o:root,p:V(-W*.12,ys+H*.5,gt/2),t:G.spec});
+  return {group:root,fd:.07,fixed:true,update:()=>{},notes,detail,bounds:{x0:-W/2,x1:W/2,y0:ys,y1:ys+H}};
+}
+
+// Corrimão de escada em tubo de alumínio, fixado na parede (z = -0,07) com prolongamentos e retornos
+function stairDims(W,H){const n=Math.max(3,Math.round(H/.175));return {n,r:H/n,g:W/n};}
+const STAIR={zw:-.07,D:1.2};
+function buildCorrimao(W,H,model){
+  const root=new THREE.Group(),notes=[],{n,r,g}=stairDims(W,H),tr=.02,hh=.92,ext=.3,zw=STAIR.zw,zo=zw+STAIR.D-.06;
+  const lineY=x=>r*(1+(x+W/2)/g);
+  const rail=(z,dy,rr)=>{const a=V(-W/2-ext,r+dy,z),p1=V(-W/2,r+dy,z),p2=V(W/2-g,H+dy,z),b=V(W/2-g+ext,H+dy,z);
+    root.add(tubeSeg(a,p1,rr,MAT.alu),tubeSeg(p1,p2,rr,MAT.alu),tubeSeg(p2,b,rr,MAT.alu),joint(p1,rr,MAT.alu),joint(p2,rr,MAT.alu));return [a,p1,p2,b];};
+  const bracket=(x,y)=>{ // canopla na parede, braço e sela sob o tubo
+    const yb=y-.068;const ro=cyl(.03,.008,MAT.inox,28);ro.rotation.x=Math.PI/2;ro.position.set(x,yb,zw+.004);root.add(ro);
+    root.add(tubeSeg(V(x,yb,zw+.008),V(x,yb,0),.0065,MAT.inox,16),joint(V(x,yb,0),.0065,MAT.inox),tubeSeg(V(x,yb,0),V(x,y-tr+.002,0),.0065,MAT.inox,16));
+    root.add(box(.034,.004,.016,MAT.inox,x,y-tr-.001,0));};
+  const wallRail=(dy)=>{const [a,p1,p2,b]=rail(0,dy,tr);
+    for(const p of [a,b]){root.add(tubeSeg(p,V(p.x,p.y,zw+.004),tr,MAT.alu),joint(p,tr,MAT.alu));
+      const ro=cyl(.032,.006,MAT.alu,28);ro.rotation.x=Math.PI/2;ro.position.set(p.x,p.y,zw+.003);root.add(ro);}
+    const L=p2.x-p1.x,nb=Math.max(2,Math.ceil(Math.hypot(L,p2.y-p1.y)/1.0));
+    for(let k=0;k<nb;k++){const x=p1.x+L*(k+.5)/nb;bracket(x,lineY(x)+dy);}
+    bracket(W/2-g+ext*.55,H+dy);return [a,p1,p2,b];};
+  const [a0,p1,p2]=wallRail(hh);
+  if(model==='duplo')wallRail(.7);
+  if(model==='lateral'){
+    const [la,lp1,lp2,lb]=rail(zo,hh,tr);root.add(joint(la,tr,MAT.alu),joint(lb,tr,MAT.alu));
+    const stepTop=x=>Math.min(n,Math.floor((x+W/2)/g)+1)*r;
+    for(let x=-W/2+.06;x<=W/2-g+.02;x+=.125){const y0=stepTop(x),y1=lineY(x)+hh-tr+.004;root.add(tubeSeg(V(x,y0,zo),V(x,y1,zo),.009,MAT.alu,14));
+      const f=cyl(.018,.005,MAT.alu,18);f.position.set(x,y0+.0025,zo);root.add(f);}
+    for(const x of [la.x+.08,lb.x-.08]){const y0=x<0?0:H,y1=(x<0?r:H)+hh-tr;root.add(tubeSeg(V(x,y0,zo),V(x,y1,zo),.019,MAT.alu,24));basePlate(root,x,y0,zo,.09);}
+    notes.push({o:root,p:V(0,lineY(0)+hh*.55,zo+.01),t:'Guarda lateral com balaústres'});
+  }
+  notes.push({o:root,p:V(-W*.1,lineY(-W*.1)+hh+tr*.8,0),t:'Corrimão tubular Ø 40 mm'},{o:root,p:V(-W/2-ext*.5,r+hh,tr*.8),t:'Prolongamento de 30 cm'},
+    {o:root,p:V(-W/2-ext,r+hh,zw+.03),t:'Retorno para a parede'});
+  const bx=p1.x+(p2.x-p1.x)*.5/Math.max(2,Math.ceil(Math.hypot(p2.x-p1.x,p2.y-p1.y)/1.0)),by=lineY(bx)+hh;
+  notes.push({o:root,p:V(bx,by-.068,zw+.01),t:'Suporte de parede com canopla'});
+  if(model==='duplo')notes.push({o:root,p:V(W*.15,lineY(W*.15)+.7+tr,0),t:'Segundo corrimão a 0,70 m'});
+  return {group:root,fd:.07,fixed:true,update:()=>{},notes,
+    detail:{t:V(bx,by-.04,-.02),p:V(bx+.45,by+.15,.65)},
+    bounds:{x0:-W/2-ext-.04,x1:W/2-g+ext+.04,y0:0,y1:H+hh+tr+.003,z:STAIR.zw+STAIR.D+.06,zf:STAIR.zw+STAIR.D+.1},
+    cotas:(hDim,vDim)=>{const yt=H+hh+.32;hDim(-W/2,W/2,yt,yt-.18,'Escada '+fmt(S.W));vDim(0,H,W/2+.32,W/2+.04,'Desnível '+fmt(S.H));
+      vDim(r,r+hh,-W/2-ext-.32,-W/2-ext-.04,'Corrimão 0,92','sub');}};
+}
+function buildRailEnv(W,H,kind){
+  const g=new THREE.Group(),WW=Math.max(11,W+7),T=.2,ao=(...a)=>g.add(aoQuad(...a));
+  if(kind==='guardacorpo'){
+    const ys=RAIL_Y,D=2.6,zf=.1,sw=W+1.6,WH=Math.max(3.9,ys+3.2);
+    g.add(box(sw,ys-.012,D,MAT.wall,0,(ys-.012)/2,zf-D/2));                         // laje da varanda
+    g.add(box(sw+.012,.012,D+.012,MAT.stone,0,ys-.006,zf-D/2));                      // piso
+    g.add(box(WW,WH,T,MAT.wall,0,WH/2,zf-D-T/2));                                    // fachada ao fundo
+    g.add(box(WW+.04,.05,T+.05,MAT.stone,0,WH+.025,zf-D-T/2));
+    const px=-W/2+.8,pz=zf-D+.3;g.add(box(1.1,.42,.42,MAT.concrete,px,ys+.21,pz));
+    const pr=rng(55);for(let i=0;i<6;i++){const b=new THREE.Mesh(track(new THREE.IcosahedronGeometry(.15+pr()*.1,1)),[MAT.leaf,MAT.leaf2,MAT.leaf3][i%3]);
+      b.position.set(px-.42+i*.17,ys+.5+pr()*.1,pz+pr()*.06-.03);b.scale.y=1.2+pr()*.6;b.castShadow=true;g.add(b);}
+    ao(W+.1,.14,.32,AX.x,AX.nz,V(0,ys+.002,.031+.07));ao(W+.1,.14,.32,AX.x,AX.z,V(0,ys+.002,-.031-.07));
+    ao(sw,.4,.32,AX.x,AX.nz,V(0,.003,zf+.2));ao(WW,.45,.3,AX.x,AX.nz,V(0,ys+.003,zf-D+.225));
+  } else {
+    const {n,r,g:gg}=stairDims(W,H),zw=STAIR.zw,D=STAIR.D,WH=Math.max(3.9,H+1.8);
+    g.add(box(WW,WH,T,MAT.wall,0,WH/2,zw-T/2));
+    g.add(box(WW+.04,.05,T+.05,MAT.stone,0,WH+.025,zw-T/2));
+    for(let i=1;i<=n;i++){const x0=-W/2+(i-1)*gg;
+      g.add(box(gg,i*r-.03,D,MAT.wall,x0+gg/2,(i*r-.03)/2,zw+D/2));
+      g.add(box(gg+.025,.03,D+.02,MAT.stone,x0+gg/2-.0125,i*r-.015,zw+D/2+.01));}
+    g.add(box(1.4,H-.03,D,MAT.wall,W/2+.7,(H-.03)/2,zw+D/2));
+    g.add(box(1.4,.03,D+.02,MAT.stone,W/2+.7,H-.015,zw+D/2+.01));
+    ao(WW,.45,.3,AX.x,AX.nz,V(0,.003,zw+.225));
+  }
+  return g;
 }
 
 /* ---------- Sombreamento de contato (oclusão ambiente "assada") ---------- */
@@ -1719,28 +1950,38 @@ function mergeStatic(root){
 /* ---------- Configuração no endereço (link compartilhável) ---------- */
 const SITE_URL='https://modalesquadrias.com.br';
 function cfgToHash(){
-  return '#v1-'+[S.type,S.line,Math.round(S.W*1000),Math.round(S.H*1000),S.finish,S.glass,S.hw,S.grid,S.sub,S.mods,S.giroLeaves,S.osci,S.bandeira?1:0,S.camSide,S.contramarco?1:0,S.light].join('-');
+  return '#v1-'+[S.type,S.line,Math.round(S.W*1000),Math.round(S.H*1000),S.finish,S.glass,S.hw,S.grid,S.sub,S.mods,S.giroLeaves,S.osci,S.bandeira?1:0,S.camSide,S.contramarco?1:0,S.light,S.infill,S.rail,S.corr].join('-');
 }
 function hashToCfg(h){
   const m=/^#v1-(.+)$/.exec(h||'');if(!m)return false;
   const a=m[1].split('-');if(a.length<16)return false;
-  const [type,line,W,H,finish,glass,hw,grid,sub,mods,gl,osci,band,cam,cm,light]=a;
+  const [type,line,W,H,finish,glass,hw,grid,sub,mods,gl,osci,band,cam,cm,light,infill,rail,corr]=a;
   if(TYPES[type])S.type=type;if(LINES[line])S.line=line;
-  if(+W>=1000&&+W<=6000)S.W=+W/1000;if(+H>=1000&&+H<=3200)S.H=+H/1000;
+  if(+W>=800&&+W<=6000)S.W=+W/1000;if(+H>=500&&+H<=3200)S.H=+H/1000;
   if(FINISHES[finish])S.finish=finish;if(GLASSES[glass])S.glass=glass;if(HW[hw])S.hw=hw;
-  if(['none','travessa','industrial'].includes(grid))S.grid=grid;if(['1fixa','2moveis'].includes(sub))S.sub=sub;
+  if(['none','travessa','industrial','quadriculado'].includes(grid))S.grid=grid;if(['1fixa','2moveis'].includes(sub))S.sub=sub;
   S.mods=mods==='2'?2:1;S.giroLeaves=gl==='1'?1:2;if(['oscilar','girar'].includes(osci))S.osci=osci;
   S.bandeira=band==='1';if(['esq','dir','ambos'].includes(cam))S.camSide=cam;S.contramarco=cm==='1';if(LIGHTS[light])S.light=light;
+  if(INFILLS[infill])S.infill=infill;if(['u','colunas','tubular'].includes(rail))S.rail=rail;if(['parede','duplo','lateral'].includes(corr))S.corr=corr;
   return true;
 }
 const shareUrl=()=>SITE_URL+'/showroom'+cfgToHash();
+function measText(){const w=S.W.toFixed(2).replace('.',','),h=S.H.toFixed(2).replace('.',',');
+  return S.type==='guardacorpo'?`${w} m de comprimento × ${h} m de altura`:S.type==='corrimao'?`escada de ${w} m × ${h} m de desnível`:`${w} × ${h} m (L × A)`;}
+function specRows(){
+  const r=[];if(!LINELESS.includes(S.type))r.push(['Linha',params().name]);
+  r.push(['Modelo',modelName()],['Medidas',measText()],['Cor',FINISHES[S.finish].name]);
+  if(usesGlass())r.push(['Vidro',GLASSES[S.glass].spec]);
+  if(!(S.type==='guardacorpo'&&S.rail!=='colunas'))r.push(['Ferragens',HW[S.hw].name]);
+  return r;
+}
+function specLines(){return specRows().map(([k,v])=>k==='Linha'?`• ${v}`:k==='Medidas'&&!isRail()?`• Medidas do vão: ${Math.round(S.W*1000)} × ${Math.round(S.H*1000)} mm (L × A)`:`• ${k}: ${v}`);}
 function configText(){
-  const extras=[S.bandeira&&bandAllowed()?'bandeira fixa':'',S.contramarco?'contramarco':''].filter(Boolean);
-  return ['Configuração montada no Showroom 3D:',`• Modelo: ${modelName()}`,`• ${params().name}`,`• Medidas do vão: ${Math.round(S.W*1000)} × ${Math.round(S.H*1000)} mm (L × A)`,
-    `• Cor: ${FINISHES[S.finish].name}`,`• Vidro: ${GLASSES[S.glass].spec}`,`• Ferragens: ${HW[S.hw].name}`,extras.length?`• Extras: ${extras.join(', ')}`:'','',`Ver em 3D: ${shareUrl()}`].filter(s=>s!==false&&s!==null).join('\n').replace(/\n{3,}/g,'\n\n');
+  const extras=[S.bandeira&&bandAllowed()?'bandeira fixa':'',S.contramarco&&!LINELESS.includes(S.type)?'contramarco':''].filter(Boolean);
+  return ['Configuração montada no Showroom 3D:',...specLines(),extras.length?`• Extras: ${extras.join(', ')}`:'','',`Ver em 3D: ${shareUrl()}`].filter(s=>s!==false&&s!==null).join('\n').replace(/\n{3,}/g,'\n\n');
 }
 function quoteHref(){
-  const q='?servico='+encodeURIComponent(isDoor()?'Portas':'Janelas')+'&detalhes='+encodeURIComponent(configText());
+  const q='?servico='+encodeURIComponent(isRail()?'Guarda-corpo':S.type==='box'?'Box para banheiro':isDoor()?'Portas':'Janelas')+'&detalhes='+encodeURIComponent(configText());
   const onSite=/^https?:$/.test(location.protocol)&&!/claude\.ai$/.test(location.hostname);
   return {href:(onSite?'':SITE_URL)+'/orcamento'+q,target:onSite?'_top':'_blank'};
 }
@@ -1770,7 +2011,7 @@ async function openAR(){
   catch(err){console.warn(err);toast('Não foi possível abrir a realidade aumentada.');}
 }
 
-const NO_BAND=['maxim','basculante','persiana','fixo','veneziana'];
+const NO_BAND=['maxim','basculante','persiana','fixo','veneziana','box','guardacorpo','corrimao'];
 const bandAllowed=()=>S.H>=2.3&&!NO_BAND.includes(S.type);
 const bandOK=()=>S.bandeira&&bandAllowed();
 function disposeAll(){for(const g of disposables)g.dispose();disposables=[];}
@@ -1778,6 +2019,9 @@ function params(){return LINES[S.line];}
 function rebuild(){
   if(rig){scene.remove(rig.group);} if(envGroup) scene.remove(envGroup); if(sampleRoot) scene.remove(sampleRoot);
   disposeAll();
+  {const L=dimLimits();S.W=clamp(S.W,L.w[0],L.w[1]);S.H=clamp(S.H,L.h[0],L.h[1]);}
+  floorMesh.position.z=S.type==='corrimao'?10.1+STAIR.zw-.1:10.1;
+  if(isRail()){rebuildRail();return;}
   const P=params(), y0=sillY();let W=S.W, H=S.H;
   const cmT=S.contramarco?.022:0, dr0=y0===0;
   const W0=W,H0=H,yv=y0;{W=W-2*cmT;H=H-(dr0?cmT:2*cmT);}
@@ -1796,6 +2040,7 @@ function rebuild(){
     case 'maxim': main=buildMaxim(P,W,H,y0b,S.mods);break;
     case 'basculante': main=buildBasculante(P,W,H,y0b);break;
     case 'fixo': main=buildFixo(P,W,H,y0b);break;
+    case 'box': main=buildBox(P,W,H,y0b);break;
     default: main=buildPivot(P,W,Hm,y0b);
   }
   if(band){const b=buildFixo(P,W,H-Hm,y0b+Hm),g=new THREE.Group();g.add(main.group,b.group);
@@ -1822,6 +2067,17 @@ function rebuild(){
   buildCotas();
   syncUI();
 }
+function rebuildRail(){
+  const W=S.W,H=S.H;
+  rig=S.type==='guardacorpo'?buildGuarda(W,H,RAIL_Y,S.rail):buildCorrimao(W,H,S.corr);
+  scene.add(rig.group);rig.update(0);
+  envGroup=buildRailEnv(W,H,S.type);scene.add(envGroup);
+  sampleRoot=buildSample(W);scene.add(sampleRoot);sampleRoot.visible=false;
+  mergeStatic(rig.group);mergeStatic(envGroup);mergeStatic(sampleRoot);invalidate(4);
+  for(const n of rig.notes||[])if(n.o)addCallout(n.p,n.t,n.o,'notes');
+  bounds=rig.bounds;
+  placeUplights(W);placeFoliage();fitShadow();buildCotas();syncUI();
+}
 
 /* ---------- Cotas (básicas e completas) + vão livre ao vivo ---------- */
 let cotaGroup=null, cotaLabels=[], freeLine=null, freeLbl=null;
@@ -1832,13 +2088,14 @@ function buildCotas(){
   if(cotaGroup){scene.remove(cotaGroup);cotaGroup.traverse(o=>o.geometry&&o.geometry.dispose());}
   if(freeLine){scene.remove(freeLine);freeLine.geometry.dispose();}
   cotaLabels.forEach(c=>c.el.remove());cotaLabels=[];
-  const {x0,x1,y0,y1}=bounds, z=.112, tk=.03, pts=[];
+  const {x0,x1,y0,y1}=bounds, z=bounds.z??.112, tk=.03, pts=[];
   const L=(a,b,c,d)=>pts.push(a,b,z,c,d,z);
   const hDim=(xa,xb,y,yFrom,label,cls)=>{L(xa,yFrom,xa,y+.045);L(xb,yFrom,xb,y+.045);L(xa,y,xb,y);L(xa-tk,y-tk,xa+tk,y+tk);L(xb-tk,y-tk,xb+tk,y+tk);addCotaLabel(label,V((xa+xb)/2,y,z),cls);};
   const vDim=(ya,yb,x,xFrom,label,cls)=>{const s=Math.sign(x-xFrom);L(xFrom,ya,x+s*.045,ya);L(xFrom,yb,x+s*.045,yb);L(x,ya,x,yb);L(x-tk,ya-tk,x+tk,ya+tk);L(x-tk,yb-tk,x+tk,yb+tk);addCotaLabel(label,V(x,(ya+yb)/2,z),cls);};
-  hDim(x0,x1,y1+.26,y1+.04,'L '+fmt(S.W));
-  vDim(y0,y1,x1+.26,x1+.04,'A '+fmt(S.H));
-  if(S.cotasFull){
+  if(rig.cotas)rig.cotas(hDim,vDim);
+  else {hDim(x0,x1,y1+.26,y1+.04,'L '+fmt(S.W));
+  vDim(y0,y1,x1+.26,x1+.04,'A '+fmt(S.H));}
+  if(S.cotasFull&&!isRail()){
     const sp=rig.spans||[];
     if(sp.length>1)for(const [a,b] of sp)hDim(a,b,y1+.12,y1+.03,(rig.spanLabel||'Folha')+' '+fmtS(b-a),'sub');
     if(y0>0)vDim(0,y0,x0-.26,x0-.04,'Peitoril '+fmtS(y0),'sub');
@@ -1925,17 +2182,58 @@ function modelName(){
     case 'maxim': n='Janela Maxim-ar '+(S.mods===2?'2 módulos':'1 módulo');break;
     case 'basculante': n='Janela Basculante';break;
     case 'fixo': n='Painel Fixo Modulado (pele de vidro)';break;
+    case 'box': n='Box de Banheiro de Correr';break;
+    case 'guardacorpo': n='Guarda-corpo '+({u:'de Vidro com Perfil U',colunas:'de Vidro com Colunas',tubular:'Tubular com Balaústres'})[S.rail];break;
+    case 'corrimao': n='Corrimão de Alumínio '+({parede:'de Parede',duplo:'Duplo (2 alturas)',lateral:'com Guarda Lateral'})[S.corr];break;
     default: n='Porta Pivotante';
   }
   if(bandOK()) n+=' + bandeira fixa';
-  if(S.grid!=='none') n+=S.grid==='travessa'?' · com travessa':' · grade industrial';
+  if(['giro','pivot'].includes(S.type)&&S.infill!=='vidro') n+=' · '+INFILLS[S.infill];
+  if(S.grid!=='none'&&usesGlass()&&!(S.type==='giro'&&S.infill==='misto')) n+=({travessa:' · com travessa',industrial:' · grade industrial',quadriculado:' · vidro quadriculado'})[S.grid];
   return n;
 }
 const isSliding=t=>['correr2','correr3','correr4','persiana','veneziana'].includes(t);
 function profileDepth(){const sd=params().sd;
   switch(S.type){case 'correr2':case 'correr4':case 'persiana':return slidingFd(2,sd);case 'correr3':return slidingFd(3,sd);case 'veneziana':return slidingFd(4,sd);
     case 'maxim':case 'basculante':case 'fixo':return sd+.03;default:return sd*1.4+.03;}}
+function drawSpecial(){
+  const G=GLASSES[S.glass];let o='',cap='';
+  if(S.type==='box'){
+    o=`<rect class="s-frame" x="38" y="22" width="74" height="52" rx="10"/><rect class="s-hollow" x="44" y="28" width="62" height="40" rx="6"/>`+
+      `<rect class="s-glass" x="60" y="74" width="8" height="126"/><rect class="s-glass" x="82" y="74" width="8" height="126"/>`+
+      `<circle class="s-gasket" cx="86" cy="50" r="12"/><rect class="s-frame" x="92" y="70" width="6" height="40"/><rect class="s-frame" x="74" y="70" width="6" height="40"/>`;
+    cap=`<b>Corte no trilho superior</b>Folha fixa + folha de correr<br>${G.spec}`;
+  } else if(S.type==='guardacorpo'&&S.rail==='u'){
+    o=`<path class="s-frame" d="M35 196V66h10v115h60V66h10v130Z"/><rect class="s-glass" x="70" y="18" width="10" height="160"/>`+
+      `<rect class="s-gasket" x="45" y="66" width="25" height="9"/><rect class="s-gasket" x="80" y="66" width="25" height="9"/>`+
+      `<path class="s-frame" d="M53 30a22 14 0 0 1 44 0v6h-14v-26h-16v26h-14Z"/>`;
+    cap=`<b>Corte no perfil U</b>Perfil de piso 62 × 100 mm<br>${G.spec}`;
+  } else if(S.type==='guardacorpo'){
+    const tub=S.rail==='tubular';
+    o=`<rect class="s-frame" x="20" y="70" width="60" height="60" rx="5"/><rect class="s-hollow" x="25" y="75" width="50" height="50" rx="3"/>`+
+      (tub?`<rect class="s-frame" x="96" y="88" width="24" height="24" rx="2"/><rect class="s-frame" x="128" y="88" width="20" height="24" rx="2"/>`
+          :`<rect class="s-glass" x="104" y="95" width="46" height="10"/><rect class="s-frame" x="86" y="87" width="22" height="26" rx="3"/>`);
+    cap=`<b>Planta da coluna</b>Coluna 50 × 50 mm${tub?' · balaústres 20 × 20 mm':'<br>'+G.spec}`;
+  } else {
+    o=`<rect class="s-frame" x="0" y="0" width="22" height="200" style="opacity:.55"/><rect class="s-frame" x="22" y="112" width="8" height="34" rx="2"/>`+
+      `<path class="s-frame" d="M30 126h58v-34h8v42h-66Z"/><circle class="s-frame" cx="92" cy="66" r="26"/><circle class="s-hollow" cx="92" cy="66" r="22"/>`;
+    cap=`<b>Corte do corrimão</b>Tubo Ø 40 mm · suporte de parede`;
+  }
+  $('#iSvg').innerHTML=o;$('#iCap').innerHTML=cap;
+}
+function customSpecs(){
+  const G=GLASSES[S.glass];
+  if(S.type==='box')return {name:'Box de correr',tag:'Banheiro',dl:`<dt>Folhas</dt><dd>1 fixa + 1 de correr</dd><dt>Trilho</dt><dd>superior aparente com roldanas</dd><dt>Guia</dt><dd>perfil U no piso</dd><dt>Vidro</dt><dd>${G.spec}</dd>`};
+  if(S.type==='guardacorpo'){const m=S.rail;
+    return {name:'Guarda-corpo',tag:{u:'Vidro + perfil U',colunas:'Vidro + colunas',tubular:'Tubular'}[m],
+      dl:`<dt>Comprimento</dt><dd>${fmt(S.W)}</dd><dt>Altura</dt><dd>${fmt(S.H)}</dd>`+
+        (m==='u'?`<dt>Fixação</dt><dd>perfil U de piso + cunhas</dd><dt>Topo</dt><dd>perfil de arremate</dd>`:m==='colunas'?`<dt>Colunas</dt><dd>50 × 50 mm, base chumbada</dd><dt>Corrimão</dt><dd>tubo Ø 50 mm</dd>`:`<dt>Colunas</dt><dd>50 × 50 mm, base chumbada</dd><dt>Balaústres</dt><dd>20 × 20 mm a cada ~12,5 cm</dd>`)+
+        (m!=='tubular'?`<dt>Vidro</dt><dd>${G.spec}</dd>`:'')};}
+  const {n,r,g}=stairDims(S.W,S.H);
+  return {name:'Corrimão',tag:'Tubo de alumínio',dl:`<dt>Tubo</dt><dd>Ø 40 mm</dd><dt>Altura</dt><dd>0,92 m do bocel${S.corr==='duplo'?' + 0,70 m':''}</dd><dt>Degraus</dt><dd>${n} · espelho ${Math.round(r*1000)} mm · piso ${Math.round(g*1000)} mm</dd><dt>Prolongamento</dt><dd>30 cm no início e no fim</dd><dt>Fixação</dt><dd>suportes de parede${S.corr==='lateral'?' + guarda lateral':''}</dd>`};
+}
 function drawSection(){
+  if(LINELESS.includes(S.type)){drawSpecial();return;}
   const P=params(), sl=isSliding(S.type), G=GLASSES[S.glass];
   const nT=S.type==='correr3'?3:S.type==='veneziana'?4:sl?2:1;
   const fdm=profileDepth(), k=Math.min(1000,140/fdm), fd=fdm*k, fw=P.fw*k, rail=P.rail*k, cx=75, yb=196;
@@ -1994,7 +2292,7 @@ function syncUI(){
   $('#finName').textContent=FINISHES[S.finish].name; $('#glsName').textContent=GLASSES[S.glass].name;
   $('#inW').value=S.W; $('#inH').value=S.H; $('#oW').textContent=fmt(S.W); $('#oH').textContent=fmt(S.H);
   $('#dimTxt').textContent=S.W.toFixed(2).replace('.',',')+' × '+S.H.toFixed(2).replace('.',',')+' m';
-  $('#install').textContent=isDoor()?'Instalação como porta, nivelada ao piso.':`Instalação como janela, peitoril a ${fmt(sillY())} do piso.`;
+  $('#install').textContent=S.type==='guardacorpo'?'Instalado sobre a laje da varanda. Altura, fixação e vidro são definidos no projeto.':S.type==='corrimao'?'Fixado na parede com suportes; o tubo acompanha a inclinação da escada.':S.type==='box'?'Instalado entre paredes, sobre a soleira do box.':isDoor()?'Instalação como porta, nivelada ao piso.':`Instalação como janela, peitoril a ${fmt(sillY())} do piso.`;
   const sug=suggestLine(), w=$('#warn');
   w.hidden=!sug; if(sug) w.textContent=`Vão acima do indicado para a ${P.name}. Para mais rigidez e segurança, considere a ${sug}.`;
   $('#inCotas').checked=S.cotas;
@@ -2002,13 +2300,8 @@ function syncUI(){
   $('#iSpecs').innerHTML=`<dt>Face do marco</dt><dd>${mm(P.fw)}</dd><dt>Profundidade</dt><dd>${mm(profileDepth())}</dd><dt>Perfil da folha</dt><dd>${mm(leafDims()[0])} × ${mm(leafDims()[1])}</dd><dt>Câmaras</dt><dd>${NCH[S.line]} no marco · parede ${(P.t*1000).toFixed(1).replace('.',',')} mm</dd><dt>Trilho</dt><dd>${isSliding(S.type)?mm(P.rail):'—'}</dd><dt>Cortes</dt><dd>marco ${P.mF?'45°':'90°'} · folha ${P.mS?'45°':'90°'}</dd>`;
   $('#iUso').innerHTML=`${P.desc} <strong>Indicação:</strong> ${P.uso}<br><strong>${TYPES[S.type].name}:</strong> ${TYPES[S.type].desc}`;
   drawSection();
-  $('#waLink').href='https://wa.me/'+BRAND.wa+'?text='+encodeURIComponent(`Olá! Montei uma esquadria no Showroom 3D da Modal Esquadrias e gostaria de um orçamento:
-• Modelo: ${modelName()}
-• ${P.name}
-• Medidas: ${S.W.toFixed(2).replace('.',',')} × ${S.H.toFixed(2).replace('.',',')} m (L × A)
-• Cor: ${FINISHES[S.finish].name}
-• Vidro: ${GLASSES[S.glass].spec}
-• Ferragens: ${HW[S.hw].name}
+  $('#waLink').href='https://wa.me/'+BRAND.wa+'?text='+encodeURIComponent(`Olá! Montei ${isRail()?'um projeto':'uma esquadria'} no Showroom 3D da Modal Esquadrias e gostaria de um orçamento:
+${specRows().map(([k,v])=>k==='Linha'?'• '+v:'• '+k+': '+v).join('\n')}
 
 Ver em 3D: ${shareUrl()}`);
   { const q=quoteHref(),ql=$('#quoteLink');ql.href=q.href;ql.target=q.target; }
@@ -2016,6 +2309,24 @@ Ver em 3D: ${shareUrl()}`);
   document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cam===S.camSide));
   $('#subCamarao').hidden=S.type!=='camarao';
   $('#inCm').checked=S.contramarco;
+  { const rail=isRail(),ll=LINELESS.includes(S.type),L=dimLimits();
+    $('#lines').closest('.grp').hidden=ll;$('#iEyebrow').textContent=ll?'Modelo em alumínio':'Linha de alumínio';
+    $('#subGuarda').hidden=S.type!=='guardacorpo';$('#subCorr').hidden=S.type!=='corrimao';$('#subInfill').hidden=!['giro','pivot'].includes(S.type);
+    document.querySelectorAll('[data-rail]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rail===S.rail));
+    document.querySelectorAll('[data-corr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.corr===S.corr));
+    document.querySelectorAll('[data-infill]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.infill===S.infill));
+    $('#lW').textContent=S.type==='corrimao'?'Comprimento da escada':S.type==='guardacorpo'?'Comprimento':'Largura';
+    $('#lH').textContent=S.type==='corrimao'?'Desnível':'Altura';
+    for(const [id,k,v] of [['#inW','w',S.W],['#inH','h',S.H]]){const i=$(id);i.min=L[k][0];i.max=L[k][1];i.value=v;}
+    for(const [id,k] of [['#inWmm','w'],['#inHmm','h']]){const i=$(id);i.min=Math.round(L[k][0]*1000);i.max=Math.round(L[k][1]*1000);}
+    for(const id of ['#inBand','#inCm'])$(id).closest('label').hidden=ll;
+    $('#bandNote').hidden=ll;
+    document.querySelectorAll('[data-view="corte"]').forEach(b=>b.hidden=ll);
+    $('#glasses').closest('.grp').hidden=!usesGlass();
+    if(ll)$('#warn').hidden=true;
+    if(S.type==='guardacorpo'&&S.rail!=='tubular'&&!GLASSES[S.glass].laminated){wg.hidden=false;wg.textContent='Em guarda-corpo recomenda-se vidro laminado, que permanece preso à película se quebrar. A especificação final é definida no projeto.';}
+    if(ll){const sp=customSpecs();$('#iName').textContent=sp.name;$('#iTag').textContent=sp.tag;$('#iSpecs').innerHTML=sp.dl;$('#iUso').innerHTML=`<strong>${TYPES[S.type].name}:</strong> ${TYPES[S.type].desc}`;}
+  }
   $('#inWmm').value=Math.round(S.W*1000);$('#inHmm').value=Math.round(S.H*1000);
   try{const h=cfgToHash();if(location.hash!==h)history.replaceState(null,'',h);}catch(_){}
   syncOpen();
@@ -2037,6 +2348,9 @@ document.addEventListener('click',e=>{
   else if(b.dataset.sub){S.sub=b.dataset.sub;markDirty();}
   else if(b.dataset.giro){S.giroLeaves=+b.dataset.giro;if(S.giroLeaves===1&&S.W>1.3)S.W=1.0;if(S.giroLeaves===2&&S.W<1.2)S.W=1.6;markDirty();}
   else if(b.dataset.osci){S.osci=b.dataset.osci;markDirty();}
+  else if(b.dataset.infill){S.infill=b.dataset.infill;markDirty();}
+  else if(b.dataset.rail){S.rail=b.dataset.rail;markDirty();}
+  else if(b.dataset.corr){S.corr=b.dataset.corr;markDirty();pendingView='recenter';}
   else if(b.dataset.grid){S.grid=b.dataset.grid;markDirty();}
   else if(b.dataset.hw){S.hw=b.dataset.hw;applyHw();syncUI();}
   else if(b.dataset.mods){S.mods=+b.dataset.mods;if(S.mods===2&&S.W<1.6)S.W=2.0;markDirty();}
@@ -2061,7 +2375,7 @@ document.addEventListener('click',e=>{
 let pendingView=null, dimTimer=0;
 const onDim=()=>{S.W=+$('#inW').value;S.H=+$('#inH').value;markDirty();clearTimeout(dimTimer);dimTimer=setTimeout(()=>{pendingView='recenter';},250);};
 $('#inW').addEventListener('input',onDim);$('#inH').addEventListener('input',onDim);
-const onMM=()=>{const w=+$('#inWmm').value,h=+$('#inHmm').value;if(w>=1000&&w<=6000)S.W=w/1000;if(h>=1000&&h<=3200)S.H=h/1000;markDirty();clearTimeout(dimTimer);dimTimer=setTimeout(()=>{pendingView='recenter';},250);};
+const onMM=()=>{const w=+$('#inWmm').value,h=+$('#inHmm').value,L=dimLimits();if(w>=L.w[0]*1000&&w<=L.w[1]*1000)S.W=w/1000;if(h>=L.h[0]*1000&&h<=L.h[1]*1000)S.H=h/1000;markDirty();clearTimeout(dimTimer);dimTimer=setTimeout(()=>{pendingView='recenter';},250);};
 $('#inWmm').addEventListener('change',onMM);$('#inHmm').addEventListener('change',onMM);
 $('#inCm').addEventListener('change',e=>{S.contramarco=e.target.checked;markDirty();});
 window.addEventListener('hashchange',()=>{if(location.hash!==cfgToHash()&&hashToCfg(location.hash)){applyFinish();applyHw();setLight(S.light);openCur=0;S.open=0;markDirty();pendingView='persp';}});
@@ -2122,7 +2436,7 @@ function capture(){
     }
   }
   const s=Math.max(dpr,Math.min(w,h)/560);
-  const rows=[['Linha',params().name],['Modelo',modelName()],['Medidas',`${S.W.toFixed(2).replace('.',',')} × ${S.H.toFixed(2).replace('.',',')} m (L × A)`],['Cor',FINISHES[S.finish].name],['Vidro',GLASSES[S.glass].spec],['Ferragens',HW[S.hw].name]];
+  const rows=specRows();
   const promise='Medição gratuita · Garantia de 3 anos por escrito', contact=`${BRAND.phone} · ${BRAND.insta} · ${BRAND.site}`;
   g.textAlign='left';g.textBaseline='alphabetic';
   g.font=`500 ${11*s}px "IBM Plex Sans", sans-serif`;let vw=0;for(const r of rows)vw=Math.max(vw,g.measureText(r[1]).width);
@@ -2338,7 +2652,7 @@ function tick(now){
 let autoQ=S.quality==='ultra', fpsN=0, fpsAcc=0;
 controls.addEventListener('start',()=>{tween=null;});
 requestAnimationFrame(tick);
-if(/[?&]debug=1/.test(location.search))window.__showroom={S,setView,rebuild:markDirty,capture,get rig(){return rig;},get openCur(){return openCur;},screenOf:(x,y,z)=>{const p=projectLabel(V(x,y,z)),r=renderer.domElement.getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y};},audioState:()=>SND.ctx?SND.ctx.state:"none",rebuildNow:()=>rebuild(),frame:()=>renderFrame(),gl:()=>renderer,post:()=>({composer:!!composer,postOK}),look:(px,py,pz,tx,ty,tz)=>{tween=null;camera.position.set(px,py,pz);controls.target.set(tx,ty,tz);controls.update();}};
+if(/[?&]debug=1/.test(location.search))window.__showroom={S,setView,rebuild:markDirty,capture,get rig(){return rig;},get openCur(){return openCur;},screenOf:(x,y,z)=>{const p=projectLabel(V(x,y,z)),r=renderer.domElement.getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y};},audioState:()=>SND.ctx?SND.ctx.state:"none",rebuildNow:()=>rebuild(),get bounds(){return bounds;},frame:()=>renderFrame(),gl:()=>renderer,post:()=>({composer:!!composer,postOK}),look:(px,py,pz,tx,ty,tz)=>{tween=null;camera.position.set(px,py,pz);controls.target.set(tx,ty,tz);controls.update();}};
 })();
 </script>
 </body>

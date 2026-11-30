@@ -18,11 +18,14 @@ await page.waitForTimeout(1500);
 
 const problems = await page.evaluate(() => {
   const R = window.__showroom, T = window.THREE, out = [];
-  const types = ['correr2', 'correr3', 'correr4', 'veneziana', 'persiana', 'camarao', 'giro', 'osci', 'maxim', 'basculante', 'pivot', 'fixo'];
-  for (const type of types) for (const [W, H] of [[1, 1], [2.4, 2.5], [6, 3.2]]) {
-    Object.assign(R.S, { type, W, H, line: 'suprema', bandeira: H >= 2.5, contramarco: W === 2.4 });
+  const types = ['correr2', 'correr3', 'correr4', 'veneziana', 'persiana', 'camarao', 'giro', 'osci', 'maxim', 'basculante', 'pivot', 'fixo', 'box',
+    'giro:lambri', 'giro:ripado', 'giro:veneziana', 'pivot:misto', 'guardacorpo:u', 'guardacorpo:colunas', 'guardacorpo:tubular', 'corrimao:parede', 'corrimao:duplo', 'corrimao:lateral'];
+  for (const spec of types) for (const [W0, H0] of [[1, 1], [2.4, 2.5], [6, 3.2]]) {
+    const [type, v] = spec.split(':');
+    Object.assign(R.S, { type, W: W0, H: H0, line: 'suprema', bandeira: H0 >= 2.5, contramarco: W0 === 2.4, infill: 'vidro', grid: W0 === 2.4 ? 'quadriculado' : 'none' });
+    if (v) Object.assign(R.S, type === 'guardacorpo' ? { rail: v } : type === 'corrimao' ? { corr: v } : { infill: v });
     R.rebuildNow();
-    const y0 = R.S.H >= 1.9 || type === 'pivot' ? 0 : Math.max(0.3, 2.2 - R.S.H);
+    const W = R.S.W, H = R.S.H, B = R.bounds, y0 = B.y0;
     const outside = m => { for (let a = m; a; a = a.parent) if (a.userData.outside) return true; return false; };
     const movingIn = m => { for (let a = m.parent; a; a = a.parent) if (a.userData.anim && !a.userData.outside) return true; return false; };
     const snap = () => { const list = []; R.rig.group.traverse(m => { if (m.isMesh && m.visible && !m.isInstancedMesh && movingIn(m)) { m.geometry.computeBoundingBox(); list.push(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } }); return list; };
@@ -31,19 +34,20 @@ const problems = await page.evaluate(() => {
       R.rig.update(t); R.rig.group.updateMatrixWorld(true);
       const box = new T.Box3();
       R.rig.group.traverse(m => { if (m.isMesh && m.visible && !m.isInstancedMesh && !outside(m)) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
-      if (box.min.x < -W / 2 - 0.012 || box.max.x > W / 2 + 0.012) out.push(`${type} ${W}x${H} t=${t}: peça fora do vão na largura`);
-      if (box.max.y > y0 + H + 0.012 || box.min.y < y0 - 0.012) out.push(`${type} ${W}x${H} t=${t}: peça fora do vão na altura`);
+      if (box.min.x < B.x0 - 0.012 || box.max.x > B.x1 + 0.012) out.push(`${spec} ${W}x${H} t=${t}: peça fora do vão na largura`);
+      if (box.max.y > B.y1 + 0.012 || box.min.y < y0 - 0.012) out.push(`${spec} ${W}x${H} t=${t}: peça fora do vão na altura`);
       if (t === 0) first = snap(); if (t === 1) last = snap();
     }
     R.rig.update(0);
     // peças móveis: soma de quanto cada caixa mudou (posição e tamanho) entre fechado e aberto
     let moved = 0;
     first.forEach((b0, i) => { const b1 = last[i]; if (b1) moved += b0.min.distanceTo(b1.min) + b0.max.distanceTo(b1.max); });
-    if (type !== 'fixo' && moved < 1e-3) out.push(`${type} ${W}x${H}: nada se moveu entre fechado e aberto`);
+    if (!R.rig.fixed && moved < 1e-3) out.push(`${spec} ${W}x${H}: nada se moveu entre fechado e aberto`);
   }
   return out;
 });
 
+await page.evaluate(() => { const R = window.__showroom; Object.assign(R.S, { type: 'correr2', W: 2, H: 1.4 }); R.rebuildNow(); });
 for (const v of ['front', 'detail', 'corte', 'persp']) { await page.click(`[data-view="${v}"]`); await page.waitForTimeout(200); }
 await page.click('#panel [data-action="capture"]');
 await page.waitForTimeout(1500);
