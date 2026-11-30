@@ -568,6 +568,7 @@ const LINELESS=['box','guardacorpo','corrimao','portao','brise'];               
 const isDoor=()=>!isRail()&&S.type!=='guilhotina'&&(S.H>=1.9||S.type==='pivot'||S.type==='box'||S.type==='portao');
 const INFILLS={vidro:'vidro',lambri:'lambri',ripado:'ripado',veneziana:'veneziana',misto:'meio vidro (lambri + vidro)'};
 const OPAQUE=['lambri','ripado','veneziana'];
+const gridApplies=()=>usesGlass()&&!['box','guardacorpo','portao','brise','corrimao'].includes(S.type)&&!(['giro','pivot'].includes(S.type)&&S.infill!=='vidro');
 const usesGlass=()=>!(['corrimao','portao','brise'].includes(S.type)||(S.type==='guardacorpo'&&S.rail==='tubular')||(S.type==='giro'&&OPAQUE.includes(S.infill))
   ||(S.type==='pivot'&&OPAQUE.includes(S.infill)&&S.W-2*LINES[S.line].fw<=2.0));
 function dimLimits(){
@@ -1755,7 +1756,7 @@ function buildPortao(W,H,y0,mode,fill){
     notes:[{o:leaf,p:V(-lw*.2,0,.022),t:fillTxt},{o:leaf,p:V(0,-Lg/2+.32,.032),t:'Fechadura de portão'},
       {o:root,p:V(W/2-.011,ytop,-k*.5),t:'Guia horizontal interna'},{o:root,p:V(-W/2+.011,ytop-k/2,-.02),t:'Guia vertical com roldanas'}],
     update:t=>{th=ease(t)*THREE.MathUtils.degToRad(86);pv.position.set(0,ytop,-k*Math.sin(th));pv.rotation.x=-th;},
-    detail:{t:V(W/2-.1,ytop-k,0),p:V(W/2-.6,ytop-k+.3,-1.1)}};
+    detail:{t:V(W/2-.12,ytop-k*.7,-.2),p:V(W/2-1.6,ytop-k*.7+.45,-2.0)}};       // vista de dentro da garagem: guia, roldanas e folha
 }
 
 // Brise móvel: lâminas aerofólio giram no próprio eixo
@@ -2307,12 +2308,12 @@ function modelName(){
   }
   if(bandOK()) n+=' + bandeira fixa';
   if(['giro','pivot'].includes(S.type)&&S.infill!=='vidro') n+=' · '+INFILLS[S.infill];
-  if(S.grid!=='none'&&usesGlass()&&!(S.type==='giro'&&S.infill==='misto')) n+=({travessa:' · com travessa',industrial:' · grade industrial',quadriculado:' · vidro quadriculado'})[S.grid];
+  if(S.grid!=='none'&&gridApplies()) n+=({travessa:' · com travessa',industrial:' · grade industrial',quadriculado:' · vidro quadriculado'})[S.grid];
   return n;
 }
 const isSliding=t=>['correr2','correr3','correr4','persiana','veneziana','guilhotina'].includes(t);
 function profileDepth(){const sd=params().sd;
-  switch(S.type){case 'correr2':case 'correr4':case 'persiana':return slidingFd(2,sd);case 'correr3':return slidingFd(3,sd);case 'veneziana':return slidingFd(4,sd);
+  switch(S.type){case 'correr2':case 'correr4':case 'persiana':case 'guilhotina':return slidingFd(2,sd);case 'correr3':return slidingFd(3,sd);case 'veneziana':return slidingFd(4,sd);
     case 'maxim':case 'basculante':case 'fixo':return sd+.03;default:return sd*1.4+.03;}}
 function drawSpecial(){
   const G=GLASSES[S.glass];let o='',cap='';
@@ -2453,6 +2454,8 @@ Ver em 3D: ${shareUrl()}`);
     $('#bandNote').hidden=ll;
     document.querySelectorAll('[data-view="corte"]').forEach(b=>b.hidden=ll);
     $('#glasses').closest('.grp').hidden=!usesGlass();
+    document.querySelector('[data-grid]').parentElement.hidden=!gridApplies();
+    $('#cGlass').parentElement.hidden=!usesGlass();if($('#cGlass').parentElement.previousElementSibling)$('#cGlass').parentElement.previousElementSibling.hidden=!usesGlass();
     $('#hws').closest('.grp').hidden=(S.type==='guardacorpo'&&S.rail!=='colunas')||S.type==='brise';
     if(ll)$('#warn').hidden=true;
     if(usesGlass()&&GLASSES[S.glass].printed&&(isDoor()||S.type==='guardacorpo')){wg.hidden=false;wg.textContent='Vidro impresso comum de 4 mm não é vidro de segurança. Em portas, box e guarda-corpo, especifique a versão temperada ou laminada.';}
@@ -2467,7 +2470,8 @@ function syncOpen(){
   $('#inOpen').value=Math.round(S.open*100);openStatus();
   const fixed=rig&&rig.fixed;
   document.querySelectorAll('[data-action="toggle-open"]').forEach(b=>{b.textContent=fixed?'Fixo':(S.open>.5?'Fechar':'Abrir');b.disabled=!!fixed;});
-  $('#inOpen').disabled=!!fixed; if(fixed)$('#openTxt').textContent='Painel fixo';
+  $('#inOpen').disabled=!!fixed; if(fixed)$('#openTxt').textContent=isRail()?'Peça fixa':'Painel fixo';
+  $('#hint').textContent=fixed?'Arraste o fundo para girar a cena · role para aproximar':'Arraste a folha para abrir · o fundo para girar a cena';
 }
 
 let dirty=false;const markDirty=()=>{dirty=true;};
@@ -2583,7 +2587,7 @@ function capture(){
   g.strokeStyle='rgba(6,43,76,.22)';g.lineWidth=s;roundRect(g,bx,by,bw,bh,10*s);g.stroke();
   g.save();roundRect(g,bx+pad,by+(hh-ls)/2,ls,ls,6*s);g.clip();g.drawImage(logoImg,bx+pad,by+(hh-ls)/2,ls,ls);g.restore();
   g.fillStyle='#ffffff';g.font=`800 ${14*s}px Archivo, sans-serif`;g.fillText(BRAND.name,bx+pad+ls+10*s,by+hh/2-1*s);
-  g.fillStyle='#9fd3f2';g.font=`500 ${9.5*s}px "IBM Plex Sans", sans-serif`;g.fillText('Proposta · Esquadria de Alumínio',bx+pad+ls+10*s,by+hh/2+12*s);
+  g.fillStyle='#9fd3f2';g.font=`500 ${9.5*s}px "IBM Plex Sans", sans-serif`;g.fillText('Proposta · '+(isRail()?'Serralheria em Alumínio':S.type==='portao'?'Portão de Alumínio':S.type==='box'?'Box de Banheiro':'Esquadria de Alumínio'),bx+pad+ls+10*s,by+hh/2+12*s);
   g.textAlign='right';g.fillStyle='rgba(255,255,255,.78)';g.font=`400 ${9.5*s}px "IBM Plex Mono", monospace`;g.fillText(new Date().toLocaleDateString('pt-BR'),bx+bw-pad,by+hh/2+4*s);
   g.textAlign='left';
   rows.forEach((r,i)=>{const y=by+hh+pad*.8+(i+1)*17*s-5*s;g.font=`400 ${10*s}px "IBM Plex Mono", monospace`;g.fillStyle='#5b6669';g.fillText(r[0].toUpperCase(),bx+pad,y);
@@ -2663,7 +2667,10 @@ function dragDelta(dx,dy){
     case 'pivot': return -X*.6;
     case 'osci': return S.osci==='girar'?-X*.5:Y*2;
     case 'persiana': return Y*.8;
-    case 'maxim': case 'basculante': return Y*1.2;
+    case 'maxim': case 'basculante': case 'brise': return Y*1.2;
+    case 'box': return -X*.8;
+    case 'guilhotina': return Y*1.6;
+    case 'portao': return S.portao==='correr'?-X*.6:Y*1.2;
     default: return 0;
   }
 }
@@ -2717,7 +2724,7 @@ function clack(heavy){
 function updateSound(prev,cur,dt){
   if(!SND.ctx)return;
   const t=SND.ctx.currentTime, speed=Math.abs(cur-prev)/Math.max(dt,.001), on=SND.on&&!rig.fixed;
-  const sliding=isSliding(S.type)||S.type==='camarao', motor=S.type==='persiana'&&cur<.6&&speed>.01;
+  const sliding=isSliding(S.type)||['camarao','box'].includes(S.type)||(S.type==='portao'&&S.portao==='correr'), motor=S.type==='persiana'&&cur<.6&&speed>.01;
   SND.roll.gain.setTargetAtTime(on&&!motor?Math.min(sliding?.075:.035,speed*(sliding?.11:.05)):0,t,.04);
   SND.rollF.frequency.setTargetAtTime(sliding?380:180,t,.1);
   SND.motor.gain.setTargetAtTime(on&&motor?.045:0,t,.06);
