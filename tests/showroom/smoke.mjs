@@ -19,11 +19,12 @@ await page.waitForTimeout(1500);
 const problems = await page.evaluate(() => {
   const R = window.__showroom, T = window.THREE, out = [];
   const types = ['correr2', 'correr3', 'correr4', 'veneziana', 'persiana', 'camarao', 'giro', 'osci', 'maxim', 'basculante', 'pivot', 'fixo', 'box',
-    'giro:lambri', 'giro:ripado', 'giro:veneziana', 'pivot:misto', 'guardacorpo:u', 'guardacorpo:colunas', 'guardacorpo:tubular', 'corrimao:parede', 'corrimao:duplo', 'corrimao:lateral'];
+    'giro:lambri', 'giro:ripado', 'giro:veneziana', 'pivot:misto', 'guardacorpo:u', 'guardacorpo:colunas', 'guardacorpo:tubular', 'corrimao:parede', 'corrimao:duplo', 'corrimao:lateral',
+    'guilhotina', 'portao:correr', 'portao:basculante', 'brise'];
   for (const spec of types) for (const [W0, H0] of [[1, 1], [2.4, 2.5], [6, 3.2]]) {
     const [type, v] = spec.split(':');
     Object.assign(R.S, { type, W: W0, H: H0, line: 'suprema', bandeira: H0 >= 2.5, contramarco: W0 === 2.4, infill: 'vidro', grid: W0 === 2.4 ? 'quadriculado' : 'none' });
-    if (v) Object.assign(R.S, type === 'guardacorpo' ? { rail: v } : type === 'corrimao' ? { corr: v } : { infill: v });
+    if (v) Object.assign(R.S, type === 'guardacorpo' ? { rail: v } : type === 'corrimao' ? { corr: v } : type === 'portao' ? { portao: v, pfill: ['lambri', 'ripado', 'gradil'][Math.round(W0) % 3] } : { infill: v });
     R.rebuildNow();
     const W = R.S.W, H = R.S.H, B = R.bounds, y0 = B.y0;
     const outside = m => { for (let a = m; a; a = a.parent) if (a.userData.outside) return true; return false; };
@@ -34,11 +35,12 @@ const problems = await page.evaluate(() => {
       R.rig.update(t); R.rig.group.updateMatrixWorld(true);
       const box = new T.Box3();
       R.rig.group.traverse(m => { if (m.isMesh && m.visible && !m.isInstancedMesh && !outside(m)) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
-      if (box.min.x < B.x0 - 0.012 || box.max.x > B.x1 + 0.012) out.push(`${spec} ${W}x${H} t=${t}: peça fora do vão na largura`);
+      if (box.min.x < B.x0 - (R.rig.reachL || 0) - 0.012 || box.max.x > B.x1 + 0.012) out.push(`${spec} ${W}x${H} t=${t}: peça fora do vão na largura`);
       if (box.max.y > B.y1 + 0.012 || box.min.y < y0 - 0.012) out.push(`${spec} ${W}x${H} t=${t}: peça fora do vão na altura`);
       if (t === 0) first = snap(); if (t === 1) last = snap();
     }
     R.rig.update(0);
+    { const h = location.hash, before = JSON.stringify(R.S); if (h && R.hashOK && !R.hashOK(h)) out.push(`${spec}: link não reproduz a configuração`); }
     // peças móveis: soma de quanto cada caixa mudou (posição e tamanho) entre fechado e aberto
     let moved = 0;
     first.forEach((b0, i) => { const b1 = last[i]; if (b1) moved += b0.min.distanceTo(b1.min) + b0.max.distanceTo(b1.max); });
