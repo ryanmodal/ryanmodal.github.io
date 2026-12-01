@@ -473,11 +473,11 @@ const LINES = {
     desc:'Perfis leves e estreitos, com ótimo custo-benefício.',uso:'Janelas e portas residenciais padrão.'},
   suprema:{name:'Linha Suprema',tag:'A mais popular',fw:.033,sw:.0526,sd:.025,rail:.016,mF:true,mS:true,bev:.001,maxW:3.5,maxH:2.6,
     desc:'Perfis intermediários com acabamento refinado e linhas retas modernas.',uso:'Residências e comércio: janelas e portas de médio porte.'},
-  l30:{name:'Linha 30',tag:'Reforçada',fw:.052,sw:.046,sd:.030,rail:.010,mF:true,mS:false,bev:.0012,maxW:4.5,maxH:2.8,
+  l30:{name:'Linha 30',tag:'Reforçada',fw:.040,sw:.040,sd:.030,rail:.016,mF:true,mS:false,bev:.0012,maxW:4.5,maxH:2.8,
     desc:'Perfis mais largos e reforçados, com melhor vedação e isolamento.',uso:'Vãos maiores e ambientes que pedem conforto acústico e térmico.'},
   gold:{name:'Linha Gold',tag:'Alto padrão',fw:.036,sw:.0581,sd:.032,rail:.0184,mF:true,mS:false,bev:.0022,maxW:6,maxH:3.2,
     desc:'Perfis robustos, cortes 45°/90° bem definidos e trilhos reforçados.',uso:'Projetos de alto padrão e grandes vãos com visual imponente.'},
-  l42:{name:'Linha 42',tag:'Estrutural',fw:.082,sw:.070,sd:.042,rail:.016,mF:true,mS:true,bev:.002,maxW:6,maxH:3.2,
+  l42:{name:'Linha 42',tag:'Estrutural',fw:.0322,sw:.056,sd:.042,rail:.016,mF:true,mS:true,bev:.002,maxW:6,maxH:3.2,
     desc:'Perfis estruturais pesados para grandes dimensões e cargas de vento elevadas.',uso:'Projetos especiais, grandes portas, fachadas e vãos amplos.'}
 };
 const LINE_ORDER = ['l25','suprema','l30','gold','l42'];
@@ -493,6 +493,13 @@ LINES.suprema.real={catalog:'Linha Suprema 2023',pitch:.035,fd:{2:.071,3:.106,4:
     correr3:[['SU-010',W],['SU-011',W],['SU-014',2*H],['SU-039',2*h],['SU-040',4*h],['SU-053',2*W],['SU-102',2*W+6*h]],
     correr4:[['SU-121',W],['SU-122',W],['SU-123',2*H],['SU-039',2*h],['SU-040',4*h],['SU-042',2*h],['SU-053',2*W],['SU-102',2*W+8*h]],
     giro:[['SU-279',2*H+W],['SU-111',2*n*h],['SU-110',2*W],['SU-103',2*W+2*n*h]]})[t]};
+// Catálogo Linha 30 (Alushop): marco de 83 mm (2 folhas) e 125,5 mm (3 folhas, 30-253), trilhos a 42 mm, folha 40 × 30 mm.
+// O catálogo não descreve a função de cada código: sem lista de perfis/peso nem porta de giro calibrada nesta linha.
+// 4 folhas: mesma regra do catálogo (83 + 42,5 mm por trilho extra).
+LINES.l30.real={catalog:'Linha 30',pitch:.042,fd:{2:.083,3:.1255,4:.168}};
+// Catálogo Linha 42 (Alushop): trilho superior 42-001 com 107 mm e trilhos a 51,5 mm; folha de 42 mm (42-999/42-033) com face de 56 mm.
+// O catálogo não descreve os códigos; 3 e 4 folhas seguem a mesma regra (+51,5 mm por trilho).
+LINES.l42.real={catalog:'Linha 42',pitch:.0515,fd:{2:.107,3:.1585,4:.21}};
 // Catálogo Linha 32 Modelo Gold (2023): passo de 44,6 mm, folha de 32 mm, travessa inferior LG-007 de 100 mm
 LINES.gold.real={catalog:'Linha Gold 2023',pitch:.0446,fd:{2:.1022,3:.1468,4:.1914},giro:{fd:.0445,sw:.0706,sd:.032},
   kg:{'LG-044':1.247,'LG-047':1.140,'LG-002':.650,'LG-062':1.728,'LG-066':1.550,'LG-158':.880,'LG-070':1.998,'LG-071':2.098,'LG-072':1.097,
@@ -1224,7 +1231,7 @@ function hinge(x,y,z,dir=1){
 /* ---------- Tipologias ---------- */
 function tracksZ(k,sd){const R=params().real,s=R?R.pitch:sd+.008;return Array.from({length:k},(_,i)=>(i-(k-1)/2)*s);}
 function slidingFd(k,sd){const R=params().real;if(R&&R.fd[k])return R.fd[k];return k*sd+(k-1)*.008+.008;}
-const giroDims=P=>P.real?P.real.giro:{fd:P.sd*1.4+.03,sw:P.sw*1.3,sd:P.sd*1.35};   // marco e folha da porta de giro
+const giroDims=P=>P.real&&P.real.giro?P.real.giro:{fd:P.sd*1.4+.03,sw:P.sw*1.3,sd:P.sd*1.35};   // marco e folha da porta de giro
 // Correr genérico: k trilhos; cada folha define largura, posição, trilho, deslocamento e fase da animação
 function buildSliding(P,W,H,y0,k,leavesFn){
   const root=new THREE.Group();root.position.set(0,y0+H/2,0);
@@ -2380,7 +2387,7 @@ function drawSpecial(){
 }
 // Lista de perfis do catálogo e peso estimado (kg) para correr 2/3/4 folhas e porta de giro; sem perdas de corte
 function supremaBOM(){
-  const R=params().real;if(!R)return null;const it=R.bom(S.type,S.W,S.H,S.H-.05,S.giroLeaves);if(!it)return null;
+  const R=params().real;if(!R||!R.bom)return null;const it=R.bom(S.type,S.W,S.H,S.H-.05,S.giroLeaves);if(!it)return null;
   return {codes:it.map(x=>x[0]),kg:it.reduce((a,[c,m])=>a+m*R.kg[c],0),catalog:R.catalog};
 }
 function customSpecs(){
@@ -2465,7 +2472,8 @@ function syncUI(){
   $('#iSpecs').innerHTML=`<dt>Face do marco</dt><dd>${mm(P.fw)}</dd><dt>Profundidade</dt><dd>${mm(profileDepth())}</dd><dt>Perfil da folha</dt><dd>${mm(leafDims()[0])} × ${mm(leafDims()[1])}</dd>${P.real?'':`<dt>Câmaras</dt><dd>${NCH[S.line]} no marco · parede ${(P.t*1000).toFixed(1).replace('.',',')} mm</dd>`}<dt>Trilho</dt><dd>${isSliding(S.type)?mm(P.rail):'—'}</dd><dt>Cortes</dt><dd>marco ${P.mF?'45°':'90°'} · folha ${P.mS?'45°':'90°'}</dd>`;
   { const bom=supremaBOM();
     if(bom)$('#iSpecs').innerHTML+=`<dt>Perfis</dt><dd>${bom.codes.join(' · ')}</dd><dt>Alumínio</dt><dd>≈ ${bom.kg.toFixed(1).replace('.',',')} kg (estimativa, sem perdas de corte)</dd>`;
-    $('#iDisc').textContent=P.real?`Medidas dos perfis conforme o catálogo ${P.real.catalog} do fabricante.`:'Dimensões de perfil ilustrativas para visualização. Confirme as medidas no catálogo técnico do fabricante.'; }
+    const cal=P.real&&(['correr2','correr3','correr4'].includes(S.type)||(S.type==='giro'&&P.real.giro));
+    $('#iDisc').textContent=cal?`Medidas dos perfis conforme o catálogo ${P.real.catalog} do fabricante.`:P.real?`As janelas e portas de correr seguem o catálogo ${P.real.catalog}; os perfis deste modelo ainda são ilustrativos.`:'Dimensões de perfil ilustrativas para visualização. Confirme as medidas no catálogo técnico do fabricante.'; }
   $('#iUso').innerHTML=`${P.desc} <strong>Indicação:</strong> ${P.uso}<br><strong>${TYPES[S.type].name}:</strong> ${TYPES[S.type].desc}`;
   drawSection();
   $('#waLink').href='https://wa.me/'+BRAND.wa+'?text='+encodeURIComponent(`Olá! Montei ${isRail()?'um projeto':'uma esquadria'} no Showroom 3D da Modal Esquadrias e gostaria de um orçamento:
