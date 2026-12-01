@@ -214,7 +214,7 @@ body.client #info .collapsible{display:none}
         <figcaption id="iCap"></figcaption>
       </figure>
       <p class="uso collapsible" id="iUso"></p>
-      <p class="disclaimer collapsible">Dimensões de perfil ilustrativas para visualização. Confirme as medidas no catálogo técnico do fabricante.</p>
+      <p class="disclaimer collapsible" id="iDisc">Dimensões de perfil ilustrativas para visualização. Confirme as medidas no catálogo técnico do fabricante.</p>
     </section>
 
     <nav id="views" class="hud" aria-label="Vistas rápidas">
@@ -469,13 +469,13 @@ logoImg.src=BRAND.logo;
 
 /* ================= Dados ================= */
 const LINES = {
-  l25:{name:'Linha 25',tag:'Leve · Residencial',fw:.038,sw:.034,sd:.025,rail:.006,mF:false,mS:false,bev:.0008,maxW:2.5,maxH:2.3,
+  l25:{name:'Linha 25',tag:'Leve · Residencial',fw:.030,sw:.034,sd:.025,rail:.006,mF:false,mS:false,bev:.0008,maxW:2.5,maxH:2.3,
     desc:'Perfis leves e estreitos, com ótimo custo-benefício.',uso:'Janelas e portas residenciais padrão.'},
-  suprema:{name:'Linha Suprema',tag:'A mais popular',fw:.045,sw:.040,sd:.028,rail:.008,mF:true,mS:true,bev:.001,maxW:3.5,maxH:2.6,
+  suprema:{name:'Linha Suprema',tag:'A mais popular',fw:.033,sw:.0526,sd:.025,rail:.016,mF:true,mS:true,bev:.001,maxW:3.5,maxH:2.6,
     desc:'Perfis intermediários com acabamento refinado e linhas retas modernas.',uso:'Residências e comércio: janelas e portas de médio porte.'},
   l30:{name:'Linha 30',tag:'Reforçada',fw:.052,sw:.046,sd:.030,rail:.010,mF:true,mS:false,bev:.0012,maxW:4.5,maxH:2.8,
     desc:'Perfis mais largos e reforçados, com melhor vedação e isolamento.',uso:'Vãos maiores e ambientes que pedem conforto acústico e térmico.'},
-  gold:{name:'Linha Gold',tag:'Alto padrão',fw:.066,sw:.058,sd:.036,rail:.013,mF:true,mS:false,bev:.0022,maxW:6,maxH:3.2,
+  gold:{name:'Linha Gold',tag:'Alto padrão',fw:.036,sw:.0581,sd:.032,rail:.0184,mF:true,mS:false,bev:.0022,maxW:6,maxH:3.2,
     desc:'Perfis robustos, cortes 45°/90° bem definidos e trilhos reforçados.',uso:'Projetos de alto padrão e grandes vãos com visual imponente.'},
   l42:{name:'Linha 42',tag:'Estrutural',fw:.082,sw:.070,sd:.042,rail:.016,mF:true,mS:true,bev:.002,maxW:6,maxH:3.2,
     desc:'Perfis estruturais pesados para grandes dimensões e cargas de vento elevadas.',uso:'Projetos especiais, grandes portas, fachadas e vãos amplos.'}
@@ -484,6 +484,23 @@ const LINE_ORDER = ['l25','suprema','l30','gold','l42'];
 // Detalhes do corte de cada linha: chanfro das arestas, degrau frontal e frisos
 const PROF={l25:{ch:.0006,step:0,groove:0,t:.0011},suprema:{ch:.0008,step:0,groove:0,t:.0013},l30:{ch:.001,step:0,groove:1,t:.0014},gold:{ch:.0012,step:.004,groove:0,t:.0016},l42:{ch:.0014,step:.006,groove:1,t:.002}};
 for(const k in PROF)Object.assign(LINES[k],PROF[k]);
+// Medidas reais do catálogo Linha Suprema (2023): profundidade do marco por nº de trilhos, passo de 35 mm entre trilhos,
+// porta de giro (marco SU-279, folha SU-111) e peso por metro de cada perfil para a estimativa de alumínio
+LINES.suprema.real={catalog:'Linha Suprema 2023',pitch:.035,fd:{2:.071,3:.106,4:.141},giro:{fd:.0413,sw:.062,sd:.025},
+  kg:{'SU-001':.730,'SU-002':.692,'SU-003':.513,'SU-010':.998,'SU-011':.938,'SU-014':.628,'SU-121':1.498,'SU-122':1.440,'SU-123':.845,
+      'SU-039':.495,'SU-040':.451,'SU-042':.560,'SU-053':.456,'SU-102':.115,'SU-103':.140,'SU-279':.550,'SU-110':.535,'SU-111':.631},
+  bom:(t,W,H,h,n)=>({correr2:[['SU-001',W],['SU-002',W],['SU-003',2*H],['SU-039',2*h],['SU-040',2*h],['SU-053',2*W],['SU-102',2*W+4*h]],
+    correr3:[['SU-010',W],['SU-011',W],['SU-014',2*H],['SU-039',2*h],['SU-040',4*h],['SU-053',2*W],['SU-102',2*W+6*h]],
+    correr4:[['SU-121',W],['SU-122',W],['SU-123',2*H],['SU-039',2*h],['SU-040',4*h],['SU-042',2*h],['SU-053',2*W],['SU-102',2*W+8*h]],
+    giro:[['SU-279',2*H+W],['SU-111',2*n*h],['SU-110',2*W],['SU-103',2*W+2*n*h]]})[t]};
+// Catálogo Linha 32 Modelo Gold (2023): passo de 44,6 mm, folha de 32 mm, travessa inferior LG-007 de 100 mm
+LINES.gold.real={catalog:'Linha Gold 2023',pitch:.0446,fd:{2:.1022,3:.1468,4:.1914},giro:{fd:.0445,sw:.0706,sd:.032},
+  kg:{'LG-044':1.247,'LG-047':1.140,'LG-002':.650,'LG-062':1.728,'LG-066':1.550,'LG-158':.880,'LG-070':1.998,'LG-071':2.098,'LG-072':1.097,
+      'LG-050':.820,'LG-048':.971,'LG-006':.677,'LG-007':1.218,'BG-057':.170,'LG-056':.655,'LG-043':.930},
+  bom:(t,W,H,h,n)=>({correr2:[['LG-044',W],['LG-047',W],['LG-002',2*H],['LG-050',2*h],['LG-048',2*h],['LG-006',W],['LG-007',W],['BG-057',2*W+4*h]],
+    correr3:[['LG-062',W],['LG-066',W],['LG-158',2*H],['LG-050',2*h],['LG-048',4*h],['LG-006',W],['LG-007',W],['BG-057',2*W+6*h]],
+    correr4:[['LG-070',W],['LG-071',W],['LG-072',2*H],['LG-050',2*h],['LG-048',6*h],['LG-006',W],['LG-007',W],['BG-057',2*W+8*h]],
+    giro:[['LG-056',2*H+W],['LG-043',2*n*h],['LG-006',W],['LG-007',W],['BG-057',2*W+2*n*h]]})[t]};
 
 const TYPES = {
   correr2:{name:'Correr 2 folhas',def:{W:2.0,H:1.4},desc:'Folhas deslizam sobre trilhos sem ocupar espaço interno; abre até 50% do vão. Quartos, salas e cozinhas.'},
@@ -1205,8 +1222,9 @@ function hinge(x,y,z,dir=1){
 }
 
 /* ---------- Tipologias ---------- */
-function tracksZ(k,sd){const s=sd+.008;return Array.from({length:k},(_,i)=>(i-(k-1)/2)*s);}
-function slidingFd(k,sd){return k*sd+(k-1)*.008+.008;}
+function tracksZ(k,sd){const R=params().real,s=R?R.pitch:sd+.008;return Array.from({length:k},(_,i)=>(i-(k-1)/2)*s);}
+function slidingFd(k,sd){const R=params().real;if(R&&R.fd[k])return R.fd[k];return k*sd+(k-1)*.008+.008;}
+const giroDims=P=>P.real?P.real.giro:{fd:P.sd*1.4+.03,sw:P.sw*1.3,sd:P.sd*1.35};   // marco e folha da porta de giro
 // Correr genérico: k trilhos; cada folha define largura, posição, trilho, deslocamento e fase da animação
 function buildSliding(P,W,H,y0,k,leavesFn){
   const root=new THREE.Group();root.position.set(0,y0+H/2,0);
@@ -1439,11 +1457,11 @@ function buildCamarao(P,W,H,y0,side){
 
 function buildGiro(P,W,H,y0,nl){
   const root=new THREE.Group();root.position.set(0,y0+H/2,0);
-  const floor=y0===0, fd=P.sd*1.4+.03;
+  const floor=y0===0, GD=giroDims(P), fd=GD.fd;
   const Wi=W-2*P.fw, Hi=floor?H-P.fw:H-2*P.fw, yc=floor?-P.fw/2:0;
   root.add(rectFrame(W,H,P.fw,frameProfile(P.fw,fd,P),P.mF,MAT.alu,floor));frameCaps(root,W,H,P.fw,floor);
   const lw=(Wi-.006)/nl-(nl>1?.002:0), lh=Hi-(floor?.02:.008), ly=floor?(-H/2+.016+lh/2):yc;
-  const sw=P.sw*1.3, sd=P.sd*1.35, hy=isDoor()?clamp(1.05-(y0+H/2)-ly,-lh/2+.3,lh/2-.3):0;
+  const sw=GD.sw, sd=GD.sd, hy=isDoor()?clamp(1.05-(y0+H/2)-ly,-lh/2+.3,lh/2-.3):0;
   const gs=[], levers=[];let kcF=null,curT=0;
   for(let k=0;k<nl;k++){
     const dir=k===0?1:-1;                                                      // 1 = dobradiças à esquerda
@@ -1894,7 +1912,7 @@ function chambers(z0,z1,a0,a1,nz,na,t){
 function frameHoles(w,d,P){const ti=P.t+.0008,st=P.step?Math.min(P.step,d*.2):0,gr=P.groove?.0014:0;
   return chambers(-d/2+ti+gr,d/2-ti-st-gr,ti,w-ti,NCH[S.line],w>.06?2:1,P.t);}
 function sashHoles(w,d,P){const ti=P.t+.0008;return chambers(-d/2+ti,d/2-ti,ti,w-ti,d>.034?2:1,1,P.t);}
-function leafDims(){const P=params(),f={pivot:[1.35,1.4],giro:[1.3,1.35],osci:[1.2,1.3],camarao:[1.05,1.2],basculante:[.62,.8]}[S.type]||[1,1];
+function leafDims(){const P=params();if(S.type==='giro'){const G=giroDims(P);return [G.sw,G.sd];}const f={pivot:[1.35,1.4],giro:[1.3,1.35],osci:[1.2,1.3],camarao:[1.05,1.2],basculante:[.62,.8]}[S.type]||[1,1];
   let sw=P.sw*f[0];if(S.type==='basculante')sw=Math.max(.022,sw);return [sw,P.sd*f[1]];}
 let sampleRoot=null, sampleObj=null, callouts=[], lastCallouts=[];
 const leadersSvg=document.getElementById('leaders');
@@ -1913,7 +1931,7 @@ function buildSample(W){
   const plq=new THREE.Mesh(track(new THREE.PlaneGeometry(.44,.11)),plaqueMat);plq.position.set(.2615,.705,0);plq.rotation.y=Math.PI/2;root.add(plq);
   smp.position.set(0,.8,0);smp.scale.setScalar(SC);root.add(smp);
   const fr=profBar(L,P.fw,frameProfile(P.fw,fd,P),0,0,mats,frameHoles(P.fw,fd,P));fr.rotation.z=Math.PI;fr.position.y=P.fw/2;smp.add(fr);
-  addCallout(V(L/2,P.fw*.55,-fd*.15),`Marco ${Math.round(P.fw*1000)} × ${Math.round(fd*1000)} mm · ${NCH[S.line]} câmara${NCH[S.line]>1?'s':''}`);
+  addCallout(V(L/2,P.fw*.55,-fd*.15),`Marco ${Math.round(P.fw*1000)} × ${Math.round(fd*1000)} mm${P.real?' · catálogo':' · '+NCH[S.line]+' câmara'+(NCH[S.line]>1?'s':'')}`);
   const nT=S.type==='correr3'?3:S.type==='veneziana'?4:sl?2:1;
   const zs=sl?tracksZ(nT,P.sd):[fd/2-lsd/2-.004], {lip,lz}=sashDims(lsd);
   zs.forEach((z,i)=>{
@@ -2096,7 +2114,8 @@ function specRows(){
 function specLines(){return specRows().map(([k,v])=>k==='Linha'?`• ${v}`:k==='Medidas'&&!isRail()?`• Medidas do vão: ${Math.round(S.W*1000)} × ${Math.round(S.H*1000)} mm (L × A)`:`• ${k}: ${v}`);}
 function configText(){
   const extras=[S.bandeira&&bandAllowed()?'bandeira fixa':'',S.contramarco&&!LINELESS.includes(S.type)?'contramarco':''].filter(Boolean);
-  return ['Configuração montada no Showroom 3D:',...specLines(),extras.length?`• Extras: ${extras.join(', ')}`:'','',`Ver em 3D: ${shareUrl()}`].filter(s=>s!==false&&s!==null).join('\n').replace(/\n{3,}/g,'\n\n');
+  const bom=!LINELESS.includes(S.type)&&supremaBOM();
+  return ['Configuração montada no Showroom 3D:',...specLines(),bom?`• Perfis: ${bom.codes.join(', ')} (≈ ${bom.kg.toFixed(1).replace('.',',')} kg de alumínio, estimativa)`:false,extras.length?`• Extras: ${extras.join(', ')}`:'','',`Ver em 3D: ${shareUrl()}`].filter(s=>s!==false&&s!==null).join('\n').replace(/\n{3,}/g,'\n\n');
 }
 function quoteHref(){
   const q='?servico='+encodeURIComponent(isRail()?'Guarda-corpo':S.type==='box'?'Box para banheiro':S.type==='portao'?'Portões e gradis':S.type==='brise'?'Outros':isDoor()?'Portas':'Janelas')+'&detalhes='+encodeURIComponent(configText());
@@ -2288,7 +2307,7 @@ function recenter(){ // após mudar medidas: desloca alvo mantendo o ângulo
 function el(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild;}
 const linesBox=$('#lines');
 for(const k of LINE_ORDER){const L=LINES[k];
-  linesBox.append(el(`<button type="button" class="line-btn" data-line="${k}"><span class="nm">${L.name}</span><span class="prof"><i style="width:${Math.round(L.fw*200)}px"></i>${Math.round(L.fw*1000)}</span><span class="tg">${L.tag}</span></button>`));}
+  linesBox.append(el(`<button type="button" class="line-btn" data-line="${k}"><span class="nm">${L.name}</span><span class="prof" title="Profundidade do marco de correr 2 folhas (mm)"><i style="width:${Math.round((L.real?L.real.fd[2]:2*L.sd+.016)*230)}px"></i>${Math.round((L.real?L.real.fd[2]:2*L.sd+.016)*1000)}</span><span class="tg">${L.tag}</span></button>`));}
 const typesBox=$('#types');
 for(const k in TYPES) typesBox.append(el(`<button type="button" class="type-btn" data-type="${k}">${TYPE_ICONS[k].replace('<svg ','<svg aria-hidden="true" ')}<span>${TYPES[k].name}</span></button>`));
 const swatch=(attr,k,o)=>`<button type="button" class="sw" data-${attr}="${k}" title="${o.name}" aria-label="${o.name}"><i style="background:${o.css}"></i>${o.name}</button>`;
@@ -2326,7 +2345,7 @@ function modelName(){
 const isSliding=t=>['correr2','correr3','correr4','persiana','veneziana','guilhotina'].includes(t);
 function profileDepth(){const sd=params().sd;
   switch(S.type){case 'correr2':case 'correr4':case 'persiana':case 'guilhotina':return slidingFd(2,sd);case 'correr3':return slidingFd(3,sd);case 'veneziana':return slidingFd(4,sd);
-    case 'maxim':case 'basculante':case 'fixo':return sd+.03;default:return sd*1.4+.03;}}
+    case 'maxim':case 'basculante':case 'fixo':return sd+.03;case 'giro':return giroDims(params()).fd;default:return sd*1.4+.03;}}
 function drawSpecial(){
   const G=GLASSES[S.glass];let o='',cap='';
  if(S.type==='portao'){
@@ -2358,6 +2377,11 @@ function drawSpecial(){
     cap=`<b>Corte do corrimão</b>Tubo Ø 40 mm · suporte de parede`;
   }
   $('#iSvg').innerHTML=o;$('#iCap').innerHTML=cap;
+}
+// Lista de perfis do catálogo e peso estimado (kg) para correr 2/3/4 folhas e porta de giro; sem perdas de corte
+function supremaBOM(){
+  const R=params().real;if(!R)return null;const it=R.bom(S.type,S.W,S.H,S.H-.05,S.giroLeaves);if(!it)return null;
+  return {codes:it.map(x=>x[0]),kg:it.reduce((a,[c,m])=>a+m*R.kg[c],0),catalog:R.catalog};
 }
 function customSpecs(){
   const G=GLASSES[S.glass];
@@ -2438,7 +2462,10 @@ function syncUI(){
   w.hidden=!sug; if(sug) w.textContent=`Vão acima do indicado para a ${P.name}. Para mais rigidez e segurança, considere a ${sug}.`;
   $('#inCotas').checked=S.cotas;
   $('#iName').textContent=P.name; $('#iTag').textContent=P.tag;
-  $('#iSpecs').innerHTML=`<dt>Face do marco</dt><dd>${mm(P.fw)}</dd><dt>Profundidade</dt><dd>${mm(profileDepth())}</dd><dt>Perfil da folha</dt><dd>${mm(leafDims()[0])} × ${mm(leafDims()[1])}</dd><dt>Câmaras</dt><dd>${NCH[S.line]} no marco · parede ${(P.t*1000).toFixed(1).replace('.',',')} mm</dd><dt>Trilho</dt><dd>${isSliding(S.type)?mm(P.rail):'—'}</dd><dt>Cortes</dt><dd>marco ${P.mF?'45°':'90°'} · folha ${P.mS?'45°':'90°'}</dd>`;
+  $('#iSpecs').innerHTML=`<dt>Face do marco</dt><dd>${mm(P.fw)}</dd><dt>Profundidade</dt><dd>${mm(profileDepth())}</dd><dt>Perfil da folha</dt><dd>${mm(leafDims()[0])} × ${mm(leafDims()[1])}</dd>${P.real?'':`<dt>Câmaras</dt><dd>${NCH[S.line]} no marco · parede ${(P.t*1000).toFixed(1).replace('.',',')} mm</dd>`}<dt>Trilho</dt><dd>${isSliding(S.type)?mm(P.rail):'—'}</dd><dt>Cortes</dt><dd>marco ${P.mF?'45°':'90°'} · folha ${P.mS?'45°':'90°'}</dd>`;
+  { const bom=supremaBOM();
+    if(bom)$('#iSpecs').innerHTML+=`<dt>Perfis</dt><dd>${bom.codes.join(' · ')}</dd><dt>Alumínio</dt><dd>≈ ${bom.kg.toFixed(1).replace('.',',')} kg (estimativa, sem perdas de corte)</dd>`;
+    $('#iDisc').textContent=P.real?`Medidas dos perfis conforme o catálogo ${P.real.catalog} do fabricante.`:'Dimensões de perfil ilustrativas para visualização. Confirme as medidas no catálogo técnico do fabricante.'; }
   $('#iUso').innerHTML=`${P.desc} <strong>Indicação:</strong> ${P.uso}<br><strong>${TYPES[S.type].name}:</strong> ${TYPES[S.type].desc}`;
   drawSection();
   $('#waLink').href='https://wa.me/'+BRAND.wa+'?text='+encodeURIComponent(`Olá! Montei ${isRail()?'um projeto':'uma esquadria'} no Showroom 3D da Modal Esquadrias e gostaria de um orçamento:
@@ -2475,7 +2502,7 @@ Ver em 3D: ${shareUrl()}`);
     if(S.type==='guardacorpo'&&S.H<1.1){const w=$('#warn');w.hidden=false;w.textContent='Altura abaixo de 1,10 m, que costuma ser a referência mínima para guarda-corpo. Confirme a altura no projeto.';}
     if(usesGlass()&&GLASSES[S.glass].printed&&(isDoor()||S.type==='guardacorpo')){wg.hidden=false;wg.textContent='Vidro impresso comum de 4 mm não é vidro de segurança. Em portas, box e guarda-corpo, especifique a versão temperada ou laminada.';}
     else if(S.type==='guardacorpo'&&S.rail!=='tubular'&&!GLASSES[S.glass].laminated){wg.hidden=false;wg.textContent='Em guarda-corpo recomenda-se vidro laminado, que permanece preso à película se quebrar. A especificação final é definida no projeto.';}
-    if(ll){const sp=customSpecs();$('#iName').textContent=sp.name;$('#iTag').textContent=sp.tag;$('#iSpecs').innerHTML=sp.dl;$('#iUso').innerHTML=`<strong>${TYPES[S.type].name}:</strong> ${TYPES[S.type].desc}`;}
+    if(ll){const sp=customSpecs();$('#iDisc').textContent='Dimensões ilustrativas para visualização. Confirme as medidas no projeto.';$('#iName').textContent=sp.name;$('#iTag').textContent=sp.tag;$('#iSpecs').innerHTML=sp.dl;$('#iUso').innerHTML=`<strong>${TYPES[S.type].name}:</strong> ${TYPES[S.type].desc}`;}
   }
   $('#inWmm').value=Math.round(S.W*1000);$('#inHmm').value=Math.round(S.H*1000);
   try{const h=cfgToHash();if(location.hash!==h)history.replaceState(null,'',h);}catch(_){}
